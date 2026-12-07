@@ -460,8 +460,8 @@ NVR,NVR Inc.,0.046,5,$6154.41,2.62,$5667.34,$5380.03,5.34,$8200.00
 LNC,Lincoln National,0.046,3,$40.26,3.80,$40.65,$31.06,30.88,$47.14
 AMG,Affiliated Managers Group,0.046,3,$365.61,3.73,$402.77,$254.42,58.31,$408.06
 UBS,UBS AG,0.046,3,$44.41,1.81,$44.39,$35.38,25.47,$55.99
-IEX,IDEX Corp.,0.046,2,$227.98,3.82,$236.56,$170.69,38.59,$243.02
 PK,Park Hotels & Resorts Inc.,0.046,2,$15.42,3.81,$17.21,$9.38,83.48,$17.31
+IEX,IDEX Corp.,0.046,2,$227.98,3.82,$236.56,$170.69,38.59,$243.02
 SA,Seabridge Gold Inc.,0.046,1,,3.80,$23.33,$16.67,39.95,$40.06
 PNC,PNC Financial Services,0.045,5,$222.26,3.18,$212.82,$190.06,11.98,$256.60
 EL,Estee Lauder Cos.,0.045,2,$92.78,3.67,$114.03,$65.54,73.99,$120.00
@@ -577,8 +577,8 @@ RLJ,RLJ Lodging Trust,0.030,1,,2.47,$13.29,$6.69,98.65,$13.40
 REZI,Resideo Technologies Inc.,0.029,5,$18.15,1.71,$21.61,$15.90,35.91,$30.35
 BMRN,BioMarin Pharmaceutical Inc.,0.029,4,$60.00,1.32,$66.53,$49.26,35.06,$70.98
 LOW,Lowe's Cos.,0.029,4,$184.29,1.31,$239.53,$177.33,35.08,$288.04
-PBH,Prestige Consumer Healthcare,0.029,2,$45.87,2.38,$52.28,$41.77,25.16,$71.07
 MTZ,MasTec Inc.,0.029,2,$213.62,2.42,$181.06,$142.37,27.18,$441.43
+PBH,Prestige Consumer Healthcare,0.029,2,$45.87,2.38,$52.28,$41.77,25.16,$71.07
 ANET,Arista Networks Inc.,0.029,2,$203.59,2.37,$196.05,$115.42,69.86,$217.41
 TTC,Toro Co.,0.029,2,$96.42,2.33,$108.41,$68.46,58.36,$110.87
 HAE,Haemonetics Corp.,0.029,1,,2.38,$127.74,$51.00,150.47,$132.00
@@ -589,8 +589,8 @@ KBR,KBR Inc.,0.028,2,$35.16,2.31,$37.80,$29.67,27.40,$44.75
 SSD,Simpson Manufacturing,0.028,2,$170.88,2.17,$198.54,$160.17,23.96,$212.80
 GLIBK,GCI Liberty Inc. Series C,0.028,2,$23.20,2.30,$26.30,$19.04,38.13,$40.62
 ALGT,Allegiant Travel Company,0.028,2,$75.79,2.28,$92.58,$65.12,42.17,$123.63
-CMPR,Cimpress plc,0.028,1,,2.31,$55.98,$52.72,6.18,$106.58
 CTO,CTO Realty Growth Inc.,0.028,1,,2.33,$19.74,$16.32,20.96,$22.31
+CMPR,Cimpress plc,0.028,1,,2.31,$55.98,$52.72,6.18,$106.58
 VAC,Marriott Vacations Worldwide,0.028,1,,2.32,$110.48,$50.15,120.30,$130.30
 INSM,Insmed Inc.,0.028,1,,2.30,$170.50,$90.39,88.63,$206.69
 GD,General Dynamics,0.027,5,$331.83,1.14,$377.11,$303.95,24.07,$398.07
@@ -601,8 +601,8 @@ AIG,American International Group,0.027,3,$74.42,2.13,$80.25,$69.90,14.81,$85.64
 VOYA,Voya Financial Inc.,0.027,3,$94.48,1.33,$98.84,$63.46,55.75,$106.17
 FIS,Fidelity National Information Services,0.027,3,$32.90,1.38,$26.39,$25.65,2.88,$66.25
 FDXF,FedEx Freight Holding Co.,0.027,3,$109.38,1.30,$128.96,$103.48,24.62,$200.00
-NFG,National Fuel Gas,0.027,2,$75.86,2.22,$73.63,$72.58,1.45,$95.34
 PR,Permian Resources Corp.,0.027,2,$21.12,2.21,$21.66,$13.09,65.47,$26.07
+NFG,National Fuel Gas,0.027,2,$75.86,2.22,$73.63,$72.58,1.45,$95.34
 TRGP,Targa Resources Corp.,0.027,2,$270.31,2.26,$312.09,$170.36,83.19,$316.60
 FOSL,Fossil Inc.,0.027,2,$6.57,2.26,$9.32,$3.24,187.65,$10.55
 LAZ,Lazard Inc.,0.027,2,$36.23,2.24,$38.48,$33.69,14.22,$56.70
@@ -693,9 +693,9 @@ EDU,New Oriental Education & Technology,0.020,2,$55.49,1.25,$47.32,$43.42,8.98,$
 SD,SandRidge Energy Inc.,0.020,2,$13.49,0.91,$12.19,$11.53,5.72,$17.59
 VIK,Viking Holdings Ltd,0.020,2,$78.33,1.41,$101.77,$65.65,55.02,$110.09
 BATRK,Atlanta Braves Holdings Inc. Series C,0.020,2,$52.94,1.46,$53.61,$38.12,40.63,$55.10
+AESI,Atlas Energy Solutions Inc,0.020,1,,1.67,$6.24,$4.55,37.14,$20.13
 FAST,Fastenal,0.020,1,,1.66,$54.33,$39.02,39.24,$56.27
 UMBF,UMB Financial Corp.,0.020,1,,1.70,$124.19,$106.39,16.73,$152.78
-AESI,Atlas Energy Solutions Inc,0.020,1,,1.67,$6.24,$4.55,37.14,$20.13
 NICE,Nice Ltd Spon ADR,0.020,1,,1.68,$85.02,$83.10,2.31,$135.55
 SHC,Sotera Health Co,0.020,1,,1.69,$16.69,$13.09,27.50,$19.85
 DVA,DaVita HealthCare Partners,0.020,1,,1.65,$165.51,$101.00,63.87,$247.49
@@ -712,11 +712,11 @@ PBR.A,Petroleo Brasil Sp Pref ADR,0.019,2,$18.99,1.60,$14.64,$10.44,40.23,$23.79
 UPBD,Upbound Group Inc.,0.019,1,,1.54,$30.31,$14.75,105.49,$30.70
 RDDT,Reddit Inc Cl A,0.019,1,,1.60,$97.39,$84.60,15.12,$263.50
 WEC,WEC Energy Group,0.019,1,,1.61,$119.32,$98.99,20.54,$121.50
-AR,Antero Resources,0.018,3,$33.39,1.46,$36.50,$31.15,17.17,$45.75
 BKD,Brookdale Senior Living Inc.,0.018,3,$10.83,1.42,$9.53,$8.51,11.99,$17.09
+AR,Antero Resources,0.018,3,$33.39,1.46,$36.50,$31.15,17.17,$45.75
 WRBY,Warby Parker Inc.,0.018,3,$27.78,1.42,$24.15,$17.83,35.45,$31.75
-VRSN,Verisign Inc.,0.018,3,$282.00,0.81,$337.42,$206.38,63.49,$343.88
 SUI,Sun Communities Inc.,0.018,3,$110.78,1.47,$121.96,$109.29,11.59,$134.01
+VRSN,Verisign Inc.,0.018,3,$282.00,0.81,$337.42,$206.38,63.49,$343.88
 RGA,Reinsurance Group of America Inc.,0.018,3,$246.24,1.47,$270.48,$183.75,47.20,$280.87
 LAMR,Lamar Advertising Co.,0.018,3,$144.11,1.27,$155.25,$119.12,30.33,$164.46
 PRMB,Primo Brands Corp,0.018,2,$19.05,1.51,$23.95,$15.01,59.56,$25.95
@@ -743,8 +743,8 @@ CLB,Core Laboratories Inc.,0.017,1,,1.42,$8.36,$7.71,8.43,$20.29
 LPX,Louisiana-Pacific Corp.,0.016,4,$64.55,1.02,$80.67,$61.93,30.26,$98.74
 ITRN,Ituran Location & Control Ltd.,0.016,3,$51.22,1.17,$50.09,$37.21,34.61,$67.11
 ST,Sensata Technologies Holding,0.016,2,$41.56,1.07,$39.24,$30.81,27.36,$53.59
-AMH,American Homes 4 Rent,0.016,2,$30.39,1.31,$33.52,$26.66,25.73,$34.70
 FSV,Firstservice Corp,0.016,2,$127.88,1.18,$160.79,$118.87,35.27,$165.61
+AMH,American Homes 4 Rent,0.016,2,$30.39,1.31,$33.52,$26.66,25.73,$34.70
 NTR,Nutrien Ltd.,0.016,2,$70.28,1.11,$68.63,$56.17,22.18,$83.34
 DGX,Quest Diagnostics,0.016,2,$233.07,1.33,$270.37,$168.34,60.61,$271.38
 MFP,Midera Food Processi Inc,0.016,2,$40.82,1.06,$48.43,$34.65,39.77,$52.58
@@ -794,8 +794,8 @@ FUL,H.B. Fuller Co.,0.013,2,$49.47,1.08,$50.21,$46.11,8.89,$67.72
 W,Wayfair Inc.,0.013,2,$102.56,1.07,$98.40,$55.60,76.98,$127.99
 NE,Noble Corp.,0.013,2,$41.74,0.95,$39.09,$26.44,47.84,$53.11
 SBAC,SBA Communications Corp.,0.013,2,$160.12,1.10,$181.70,$155.57,16.80,$220.13
-TRIP,TripAdvisor Inc.,0.013,1,,1.04,$7.63,$6.78,12.54,$15.73
 VRTX,Vertex Pharmaceuticals,0.013,1,,1.11,$547.34,$412.27,32.76,$571.75
+TRIP,TripAdvisor Inc.,0.013,1,,1.04,$7.63,$6.78,12.54,$15.73
 CHRW,C.H. Robinson Worldwide,0.013,1,,1.11,$147.10,$121.68,20.89,$208.52
 WCN,Waste Connections,0.013,1,,1.05,$180.69,$146.28,23.52,$197.35
 AGCO,AGCO Corp.,0.013,1,,1.04,$106.98,$97.96,9.21,$142.30
@@ -818,16 +818,16 @@ SHEL,Shell plc,0.011,5,$95.05,0.70,$97.87,$66.26,47.71,$108.50
 SKHY,Sk Hynix Inc ADR,0.011,3,$184.15,0.72,$132.32,$101.91,29.84,$199.87
 NTES,NetEase.com Inc.,0.011,3,$121.16,0.46,$104.29,$98.28,6.12,$145.37
 DINO,HF Sinclair Corp.,0.011,3,$107.32,0.55,$91.30,$44.43,105.49,$128.70
-AM,Antero Midstream Corp.,0.011,2,$20.16,0.85,$21.06,$16.39,28.49,$23.10
 PRM,Perimeter Solutions SA,0.011,2,$26.32,0.74,$30.99,$20.38,52.06,$38.17
+AM,Antero Midstream Corp.,0.011,2,$20.16,0.85,$21.06,$16.39,28.49,$23.10
 UGI,UGI Corp.,0.011,2,$35.67,0.94,$33.76,$31.00,8.90,$40.08
 VBIL,Vanguard 0 3m T Bill ETF,0.011,2,$75.72,0.82,$75.58,$72.85,3.75,$75.58
 MMS,MAXIMUS Inc.,0.011,2,$53.19,0.89,$63.80,$50.78,25.64,$97.92
 FWONA,Liberty Media Corp Formula One Series A,0.011,1,,0.95,$106.80,$73.70,44.91,$107.08
 MANE,Veradermics Inc,0.011,1,,0.91,$134.98,$32.00,321.81,$156.63
 OSG,Octave Specialty Group Inc.,0.011,1,,0.93,$4.41,$3.88,13.66,$8.86
-GAU,Galiano Gold Inc,0.011,1,,0.90,$2.20,$1.66,32.53,$3.62
 CET,Central Securities Corp.,0.011,1,,0.94,$53.07,$45.58,16.43,$54.43
+GAU,Galiano Gold Inc,0.011,1,,0.90,$2.20,$1.66,32.53,$3.62
 CLDT,Chatham Lodging Trust,0.011,1,,0.91,$16.25,$6.15,164.23,$16.61
 TIC,Acuren Corporation,0.011,1,,0.91,$10.69,$6.36,68.08,$11.86
 CASH,Meta Financial Group Inc.,0.011,1,,0.92,$70.56,$68.56,2.92,$101.13
@@ -844,8 +844,8 @@ TREX,Trex Company Inc.,0.010,2,$43.56,0.80,$54.21,$33.76,60.57,$60.21
 KN,Knowles Corp.,0.010,2,$37.15,0.77,$33.07,$21.38,54.68,$42.93
 POOL,Pool Corp.,0.010,2,$161.90,0.81,$219.66,$151.80,44.70,$271.08
 PHG,Koninklijke Philips Electronics NV,0.010,2,$24.43,0.83,$30.17,$23.62,27.73,$32.21
-TTE,TotalEnergies SE,0.010,2,$85.50,0.79,$87.42,$59.27,47.49,$95.78
 HRB,H&R Block Inc.,0.010,2,$40.85,0.86,$49.08,$26.95,82.12,$57.54
+TTE,TotalEnergies SE,0.010,2,$85.50,0.79,$87.42,$59.27,47.49,$95.78
 MPWR,Monolithic Power Systems,0.010,2,$1347.32,0.83,$1339.74,$901.81,48.56,$1708.95
 BZH-OLD,Beazer Homes USA,0.010,2,$33.35,0.67,$33.48,$17.83,87.77,$34.54
 SOFI,SoFi Technologies Inc.,0.010,2,$15.72,0.78,$12.94,$11.95,8.28,$29.86
@@ -856,8 +856,8 @@ SLDE,Slide Insurance Holdings Inc,0.010,1,,0.85,$24.52,$14.73,66.46,$27.40
 CNM,Core & Main Inc Class A,0.010,1,,0.82,$40.27,$39.42,2.16,$59.66
 HWM,Howmet Aerospace Inc.,0.010,1,,0.81,$228.64,$183.39,24.67,$309.63
 BBW,Build-A-Bear Workshop Inc.,0.010,1,,0.83,$19.13,$16.91,13.13,$70.06
-COLL,Collegium Pharmaceutical Inc.,0.010,1,,0.81,$24.23,$21.43,13.07,$50.79
 INDA,iShares MSCI India ETF,0.010,1,,0.80,$52.59,$45.21,16.32,$54.60
+COLL,Collegium Pharmaceutical Inc.,0.010,1,,0.81,$24.23,$21.43,13.07,$50.79
 MMM,3M Co.,0.009,5,$164.14,0.53,$192.04,$137.44,39.73,$196.08
 ROL,Rollins Inc.,0.009,4,$30.12,0.37,$37.16,$29.13,27.57,$65.06
 SNY,Sanofi Aventis,0.009,4,$41.23,0.36,$53.77,$39.07,37.62,$55.19
@@ -874,8 +874,8 @@ TEM,Tempus Ai Inc,0.009,2,$81.90,0.70,$63.09,$40.77,54.75,$89.09
 TWI,Titan International Inc.,0.009,2,$6.78,0.73,$4.80,$4.09,17.36,$11.70
 GLOB,Globant S.A.,0.009,2,$34.70,0.50,$47.42,$27.56,72.06,$72.10
 FOXA,Fox Corporation,0.009,2,$62.65,0.40,$68.37,$48.13,42.05,$75.68
-UNF,UniFirst Corp.,0.009,2,$250.53,0.71,$202.50,$165.48,22.37,$305.79
 SOPH,Sophia Genetics SA,0.009,2,$8.38,0.71,$6.45,$4.01,60.85,$8.98
+UNF,UniFirst Corp.,0.009,2,$250.53,0.71,$202.50,$165.48,22.37,$305.79
 KALU,Kaiser Aluminum Corp.,0.009,2,$144.83,0.72,$103.44,$89.30,15.83,$198.55
 CFR,Cullen Frost Bankers,0.009,2,$152.67,0.68,$139.49,$122.42,13.94,$169.71
 LXU,LSB Industries Inc.,0.009,2,$9.77,0.72,$10.18,$8.22,23.84,$17.22
@@ -884,19 +884,19 @@ CRAI,CRA International Inc.,0.009,1,,0.78,$235.21,$130.84,79.77,$241.26
 SKYD,Skydance Corp.,0.009,1,,0.75,$6.41,$5.96,7.55,$11.80
 FR,First Industrial Realty Trust Inc.,0.009,1,,0.76,$56.29,$53.00,6.21,$69.31
 EXE,Expand Energy Corp.,0.009,1,,0.74,$84.70,$80.46,5.27,$123.62
-ELAN,Elanco Animal Health Inc.,0.009,1,,0.74,$27.61,$19.40,42.32,$28.11
 APLD,Applied Digital Corp,0.009,1,,0.78,$14.49,$10.78,34.42,$50.73
 SMG,Scotts Miracle-Gro Co.,0.009,1,,0.73,$59.94,$47.38,26.51,$73.73
+ELAN,Elanco Animal Health Inc.,0.009,1,,0.74,$27.61,$19.40,42.32,$28.11
 WLTH,Wealthfront Corp,0.009,1,,0.78,$10.31,$7.20,43.19,$14.88
 MNRO,Monro Inc.,0.009,1,,0.75,$7.13,$6.48,10.03,$22.69
 NWL,Newell Brands Inc.,0.009,1,,0.72,$6.47,$3.13,106.71,$7.17
-SDGR,SCHRODINGER Inc.,0.009,1,,0.73,$25.47,$10.95,132.60,$34.00
 CZR,Caesars Entertainment,0.009,1,,0.77,$29.37,$17.86,64.45,$30.88
+SDGR,SCHRODINGER Inc.,0.009,1,,0.73,$25.47,$10.95,132.60,$34.00
 VUG,Vanguard Growth ETF,0.008,6,$90.11,0.51,$80.46,$69.49,15.79,$93.00
 ING,ING Group NV,0.008,4,$35.50,0.62,$29.74,$23.60,26.02,$37.52
 BTI,British American Tobacco plc,0.008,3,$54.40,0.49,$60.66,$50.99,18.96,$65.34
-IWR,Ishares Russell Mid Cap ETF,0.008,3,$106.71,0.52,$110.41,$93.82,17.68,$114.63
 ITW,Illinois Tool Works,0.008,3,$257.28,0.66,$288.23,$239.04,20.58,$299.98
+IWR,Ishares Russell Mid Cap ETF,0.008,3,$106.71,0.52,$110.41,$93.82,17.68,$114.63
 VTV,Vanguard Value ETF,0.008,3,$216.09,0.64,$225.45,$185.09,21.81,$231.99
 AXS,Axis Capital Holdings Ltd.,0.008,3,$94.20,0.64,$104.14,$93.02,11.95,$119.44
 TROW,T. Rowe Price Group,0.008,3,$104.09,0.33,$104.38,$83.17,25.50,$120.50
@@ -906,8 +906,8 @@ ECHO,EchoStar Corp.,0.008,2,$89.41,0.47,$90.59,$74.40,21.76,$147.25
 ROG,Rogers Corp.,0.008,2,$153.01,0.65,$122.88,$85.09,44.41,$169.00
 TWST,Twist Bioscience Corp.,0.008,2,$193.24,0.50,$110.08,$30.21,264.38,$219.71
 MTD,Mettler-Toledo International Inc.,0.008,2,$1510.99,0.38,$1711.17,$1023.05,67.26,$1806.58
-EQNR,Equinor ASA,0.008,2,$41.60,0.65,$39.67,$21.34,85.90,$48.63
 AAP,Advance Auto Parts,0.008,2,$38.91,0.57,$42.98,$37.11,15.82,$64.24
+EQNR,Equinor ASA,0.008,2,$41.60,0.65,$39.67,$21.34,85.90,$48.63
 AUR,Aurora Innovation Inc.,0.008,2,$5.54,0.53,$4.00,$3.45,15.94,$8.57
 MEOH,Methanex Corp.,0.008,2,$58.68,0.55,$66.63,$36.59,82.10,$72.32
 HALO,Halozyme Therapeutics,0.008,1,,0.63,$99.06,$61.23,61.78,$134.00
@@ -923,8 +923,8 @@ SPB,Spectrum Brands Holdings Inc.,0.007,3,$79.51,0.52,$76.40,$54.64,39.82,$97.96
 TXG,10x Genomics Inc.,0.007,2,$90.36,0.39,$60.79,$15.18,300.46,$102.81
 WF,Woori Financial Spon ADR,0.007,2,$44.96,0.34,$72.28,$54.37,32.94,$83.07
 FIGR,Figure Technology Solut Cl A,0.007,2,$28.85,0.57,$26.34,$19.54,34.80,$78.00
-NAMS,Newamsterdam Pharma Co Nv,0.007,2,$24.32,0.36,$25.30,$17.90,41.34,$42.21
 VLTO,Veralto Corp.,0.007,2,$94.32,0.50,$120.33,$79.80,50.79,$122.00
+NAMS,Newamsterdam Pharma Co Nv,0.007,2,$24.32,0.36,$25.30,$17.90,41.34,$42.21
 SRTA,Strata Critical Medical Inc.,0.007,2,$5.11,0.57,$4.84,$3.95,22.53,$6.50
 WST,West Pharmaceutical Services,0.007,2,$370.76,0.55,$366.83,$223.37,64.23,$437.99
 VEU,Vanguard FTSE All World ex US ETF,0.007,2,$82.97,0.62,$78.85,$71.13,10.85,$86.32
@@ -937,8 +937,8 @@ HKHGF,Hongkong Land Holdings Ltd,0.007,1,,0.56,$8.29,$6.01,37.94,$8.57
 SBSI,Southside Bancshares Inc.,0.007,1,,0.59,$32.03,$28.07,14.11,$35.95
 FSLR,First Solar Inc.,0.007,1,,0.58,$149.66,$136.71,9.47,$320.95
 GSL,Global Ship Lease Inc Cl A,0.007,1,,0.54,$41.30,$30.74,34.35,$45.78
-AGO,Assured Guaranty Ltd.,0.007,1,,0.54,$70.90,$66.90,5.98,$90.60
 AAON,AAON Inc.,0.007,1,,0.58,$78.44,$53.05,47.86,$149.96
+AGO,Assured Guaranty Ltd.,0.007,1,,0.54,$70.90,$66.90,5.98,$90.60
 PCVX,Vaxcyte Inc.,0.007,1,,0.62,$52.45,$42.40,23.70,$90.75
 UL,Unilever PLC,0.006,6,$60.73,0.23,$66.72,$53.55,24.59,$72.51
 RNR,RenaissanceRe Holdings Ltd.,0.006,4,$318.23,0.32,$328.83,$259.79,26.58,$363.84
@@ -972,33 +972,33 @@ CLX,Clorox Co.,0.005,3,$81.07,0.28,$112.71,$77.99,44.52,$124.03
 NBIX,Neurocrine Biosciences Inc.,0.005,3,$141.84,0.42,$174.66,$122.14,43.00,$186.12
 CFG,Citizens Financial Group Inc.,0.005,2,$63.76,0.43,$59.25,$53.54,10.66,$74.73
 HAFN,Hafnia Ltd,0.005,2,$9.96,0.38,$9.13,$4.60,98.48,$11.12
-IDA,IDACORP Inc. Hldg. Co.,0.005,2,$130.73,0.37,$145.28,$121.08,19.99,$153.03
 BWXT,BWX Technologies Inc.,0.005,2,$136.99,0.34,$131.03,$108.17,21.13,$240.56
+IDA,IDACORP Inc. Hldg. Co.,0.005,2,$130.73,0.37,$145.28,$121.08,19.99,$153.03
 HAL,Halliburton Co.,0.005,2,$31.80,0.37,$31.66,$26.28,20.47,$42.98
 KT,KT Corp.,0.005,2,$18.95,0.42,$16.64,$16.01,3.94,$23.90
-EQPT,Equipmentshare.com Inc A,0.005,2,$17.37,0.39,$17.79,$12.41,43.35,$35.50
 TPC,Tutor Perini Corp.,0.005,2,$82.53,0.35,$98.22,$65.35,50.30,$102.10
+EQPT,Equipmentshare.com Inc A,0.005,2,$17.37,0.39,$17.79,$12.41,43.35,$35.50
 FRFHF,Fairfax Financial Holdings Ltd.,0.005,2,$1563.32,0.23,$1938.65,$1500.00,29.24,$1989.00
 HWKN,Hawkins Inc.,0.005,2,$126.00,0.41,$159.85,$115.90,37.92,$173.42
 MKC,McCormick & Co.,0.005,2,$46.40,0.36,$49.14,$42.79,14.84,$70.38
 RIOT,Riot Blockchain Inc.,0.005,1,,0.42,$18.63,$11.50,62.00,$30.32
 CART,Maplebear Inc,0.005,1,,0.43,$56.23,$32.73,71.80,$62.00
-PKG,Packaging Corp. of America,0.005,1,,0.44,$247.32,$188.24,31.39,$262.59
 VYX,NCR Voyix Corp.,0.005,1,,0.45,$9.77,$6.02,62.29,$11.31
+PKG,Packaging Corp. of America,0.005,1,,0.44,$247.32,$188.24,31.39,$262.59
 DFNL,Davis Select Financial ETF,0.005,1,,0.44,$48.74,$43.33,12.49,$53.09
 ASTL,Algoma Steel Group Inc,0.005,1,,0.38,$5.09,$3.37,51.04,$5.90
-LKFT,Lakefront Biotherapeutics,0.005,1,,0.40,$38.81,$25.68,51.13,$39.10
 CX,Cemex,0.005,1,,0.38,$10.32,$9.19,12.30,$13.60
+LKFT,Lakefront Biotherapeutics,0.005,1,,0.40,$38.81,$25.68,51.13,$39.10
 MLCO,Melco Resorts & Entertainment,0.005,1,,0.40,$4.08,$3.67,11.17,$9.22
-DOOO,BRP Inc.,0.005,1,,0.43,$47.73,$47.36,0.78,$76.43
 KRYS,Krystal Biotech Inc.,0.005,1,,0.41,$362.18,$220.79,64.04,$382.54
+DOOO,BRP Inc.,0.005,1,,0.43,$47.73,$47.36,0.78,$76.43
 RTO,Rentokil Initial plc,0.005,1,,0.45,$25.30,$19.50,29.74,$34.34
-AXSM,Axsome Therapeutics Inc.,0.005,1,,0.41,$151.38,$123.00,23.07,$260.19
 ATKR-OLD,Atkore International Group Inc.,0.005,1,,0.38,$94.96,,,
 CTRN,Citi Trends Inc.,0.005,1,,0.44,$36.33,$35.24,3.09,$77.91
-IPGP,IPG Photonics Corp.,0.005,1,,0.41,$67.84,$56.55,19.96,$155.82
+AXSM,Axsome Therapeutics Inc.,0.005,1,,0.41,$151.38,$123.00,23.07,$260.19
 AU,AngloGold Ashanti Ltd.,0.005,1,,0.40,$82.91,$70.95,16.86,$123.56
 UVE,Universal Insurance Holdings Inc.,0.005,1,,0.42,$47.13,$27.80,69.53,$50.43
+IPGP,IPG Photonics Corp.,0.005,1,,0.41,$67.84,$56.55,19.96,$155.82
 DTE,DTE Energy Co.,0.005,1,,0.40,$138.06,$119.68,15.36,$154.33
 HDB,HDFC Bank Ltd.,0.004,5,$22.34,0.11,$28.63,$21.36,34.04,$36.10
 CCK,Crown Holdings,0.004,5,$105.41,0.18,$125.33,$90.79,38.04,$126.36
@@ -1015,28 +1015,28 @@ AFL,AFLAC Inc.,0.004,2,$111.77,0.27,$123.90,$104.19,18.92,$130.56
 PCAR,PACCAR Inc.,0.004,2,$109.81,0.37,$113.69,$99.74,13.99,$138.41
 KGS,Kodiak Gas Services Inc,0.004,2,$52.97,0.29,$47.16,$33.96,38.87,$76.22
 SNDX,Syndax Pharmaceuticals Inc.,0.004,1,,0.37,$10.44,$8.41,24.14,$25.59
-TCHP,T Rowe Price Blue Chip Growth ETF,0.004,1,,0.32,$45.18,$41.64,8.50,$53.26
 FSM,Fortuna Mining Corp.,0.004,1,,0.30,$8.63,$7.24,19.20,$13.85
+TCHP,T Rowe Price Blue Chip Growth ETF,0.004,1,,0.32,$45.18,$41.64,8.50,$53.26
 CNO,CNO Financial Group Inc.,0.004,1,,0.32,$55.68,$38.72,43.80,$59.15
 HGTY,Hagerty Inc.,0.004,1,,0.33,$15.70,$9.36,67.74,$19.41
 CIB,Grupo Cibest SA ADR,0.004,1,,0.35,$79.29,$57.25,38.50,$103.97
-INBX,Inhibrx,0.004,1,,0.34,$82.97,$57.30,44.80,$155.29
 VSS,Vanguard FTSE All Wo X Us Sc,0.004,1,,0.34,$144.23,$134.89,6.92,$162.15
+INBX,Inhibrx,0.004,1,,0.34,$82.97,$57.30,44.80,$155.29
 JKHY,Jack Henry & Associates Inc.,0.004,1,,0.30,$174.54,$120.60,44.73,$191.13
 IVZ,Invesco Ltd,0.004,1,,0.33,$29.09,$21.34,36.32,$33.41
 DWLD,Davis Select Worldwide ETF,0.004,1,,0.37,$43.66,$42.25,3.34,$49.48
 ZTO,ZTO Express,0.004,1,,0.32,$19.92,$18.65,6.81,$25.97
 COYA,Coya Therapeutics Inc,0.004,1,,0.33,$3.52,$2.72,29.41,$6.44
-FRPH,FRP Holdings Inc.,0.004,1,,0.37,$18.17,$17.29,5.09,$25.74
 ITT,ITT Inc.,0.004,1,,0.30,$231.10,$165.70,39.47,$233.32
+FRPH,FRP Holdings Inc.,0.004,1,,0.37,$18.17,$17.29,5.09,$25.74
 XP,XP Inc.,0.004,1,,0.36,$15.77,$13.04,20.94,$32.73
-MBC,Masterbrand Inc,0.004,1,,0.35,$6.80,$5.81,17.04,$13.96
 OGC,Oceanagold Corp,0.004,1,,0.31,$27.00,$21.75,24.14,$42.81
+MBC,Masterbrand Inc,0.004,1,,0.35,$6.80,$5.81,17.04,$13.96
 CYD,China Yuchai Intl Ltd.,0.004,1,,0.34,$20.16,$18.08,11.50,$60.28
 XAR,SPDR S&P Aerospace & Def ETF,0.004,1,,0.32,$231.40,$204.50,13.15,$297.63
 AGL,Agilon Health Inc,0.004,1,,0.36,$106.15,$7.48,1319.12,$133.04
-RSP,Invesco S&P 500 Equal Weight,0.003,4,$208.02,0.20,$219.78,$185.94,18.20,$224.20
 TIGO,Millicom Intl Cellular S.a.,0.003,4,$87.14,0.17,$80.64,$47.04,71.43,$106.24
+RSP,Invesco S&P 500 Equal Weight,0.003,4,$208.02,0.20,$219.78,$185.94,18.20,$224.20
 ALL,Allstate Corp.,0.003,4,$221.86,0.27,$267.39,$187.64,42.50,$280.00
 LULU,Lululemon Athletica Inc.,0.003,3,$96.19,0.19,$102.56,$90.38,13.48,$225.98
 VWO,Vanguard FTSE Emerging Marke,0.003,3,$59.31,0.23,$54.24,$50.50,7.41,$61.42
@@ -1047,53 +1047,53 @@ IWM,iShares Russell 2000 ETF,0.003,3,$277.94,0.22,$275.80,$237.50,16.13,$304.38
 AYI,Acuity Brands Inc.,0.003,3,$309.81,0.22,$330.84,$256.54,28.96,$379.18
 VIG,Vanguard Dividend Apprec ETF,0.003,3,$233.24,0.20,$245.41,$208.30,17.82,$253.75
 ASB,Associated Banc-Corp,0.003,3,$28.65,0.16,$27.98,$23.28,20.19,$31.93
-THO,Thor Industries,0.003,2,$69.09,0.17,$74.34,$62.35,19.23,$120.23
 MANH,Manhattan Associates,0.003,2,$198.71,0.18,$257.15,$119.06,115.98,$263.83
-ALNY,Alnylam Pharmaceuticals,0.003,2,$246.74,0.27,$176.68,$143.40,23.21,$473.50
+THO,Thor Industries,0.003,2,$69.09,0.17,$74.34,$62.35,19.23,$120.23
 ERO,Ero Copper Corp,0.003,2,$36.70,0.25,$22.49,$20.34,10.57,$40.83
+ALNY,Alnylam Pharmaceuticals,0.003,2,$246.74,0.27,$176.68,$143.40,23.21,$473.50
 LPG,Dorian LPG Ltd,0.003,2,$55.06,0.21,$46.42,$21.58,115.11,$58.36
 MTDR,Matador Resources Co.,0.003,2,$51.59,0.19,$49.52,$38.51,28.59,$65.30
 UHAL,U-Haul Holding Co.,0.003,2,$60.17,0.23,$55.04,$41.95,31.20,$76.45
 GIB,CGI Inc.,0.003,2,$68.14,0.20,$85.73,$59.44,44.23,$94.55
-ALSN,Allison Transmission Holdings,0.003,2,$113.26,0.23,$132.13,$88.58,49.16,$136.63
 SEIC,SEI Investments,0.003,2,$102.65,0.14,$108.26,$74.64,45.04,$112.15
+ALSN,Allison Transmission Holdings,0.003,2,$113.26,0.23,$132.13,$88.58,49.16,$136.63
 BTSG,Brightspring Health Services,0.003,2,$56.75,0.21,$69.88,$34.30,103.73,$73.75
 GLPI,Gaming and Leisure Properties Inc.,0.003,2,$37.97,0.28,$37.04,$35.72,3.70,$46.30
 COMP,Compass Inc.,0.003,1,,0.28,$11.05,$6.37,73.47,$13.96
 EVTC,EVERTEC Inc.,0.003,1,,0.23,$31.19,$21.70,43.73,$35.23
 EVLV,Evolv Technologies Holdings,0.003,1,,0.22,$4.92,$3.72,32.26,$7.48
 AGI,Alamos Gold Inc.,0.003,1,,0.29,$30.16,$24.14,24.94,$55.16
+VONG,Vanguard Russell 1000 Growth,0.003,1,,0.27,$113.28,$104.26,8.65,$133.63
 L,Loews Corp.,0.003,1,,0.24,$109.17,$100.85,8.25,$120.87
 GIII,G-III Apparel Group,0.003,1,,0.22,$29.98,$24.36,23.07,$37.40
-VONG,Vanguard Russell 1000 Growth,0.003,1,,0.27,$113.28,$104.26,8.65,$133.63
 FCN,FTI Consulting Inc.,0.003,1,,0.23,$213.91,$129.12,65.67,$217.72
-AIT,Applied Industrial Tech.,0.003,1,,0.29,$302.47,$249.71,21.13,$373.63
 NOG,Northern Oil and Gas Inc.,0.003,1,,0.21,$22.22,$16.85,31.87,$29.41
+AIT,Applied Industrial Tech.,0.003,1,,0.29,$302.47,$249.71,21.13,$373.63
 GDXJ,Vaneck Junior Gold Miners,0.003,1,,0.23,$99.52,$79.43,25.29,$157.49
 OVV,Ovintiv Inc.,0.003,1,,0.22,$62.22,$36.25,71.64,$73.62
+PRDO,Perdoceo Education Corp.,0.003,1,,0.27,$27.97,$26.08,7.25,$37.90
 WVE,Wave Life Sciences Ltd.,0.003,1,,0.29,$3.14,$2.55,23.14,$21.73
 VIA,Via Transportation Inc Cl A,0.003,1,,0.28,$44.63,$12.95,244.63,$48.37
 FOUR,Shift4 Payments Inc. CL A,0.003,1,,0.23,$43.73,$34.56,26.53,$71.57
 XEL,Xcel Energy Inc.,0.003,1,,0.27,$81.76,$68.72,18.98,$82.96
-PRDO,Perdoceo Education Corp.,0.003,1,,0.27,$27.97,$26.08,7.25,$37.90
-EMBC,Embecta Corp,0.003,1,,0.29,$7.71,$2.75,180.36,$13.17
 CCU,Compania Cervecerias Unidas SA,0.003,1,,0.26,$9.80,$9.46,3.59,$14.95
 MPAA,Motorcar Parts of America Inc.,0.003,1,,0.26,$7.68,$6.84,12.28,$16.43
+EMBC,Embecta Corp,0.003,1,,0.29,$7.71,$2.75,180.36,$13.17
 GLDM,SPDR Gold Minishares Trust,0.003,1,,0.22,$74.87,$67.78,10.46,$109.74
 SLVR,Sprott Slvr Miner & Phy Slvr,0.003,1,,0.29,$42.67,$33.96,25.65,$85.90
-HG,Hamilton Insurance Grou Cl B,0.003,1,,0.25,$37.43,$23.86,56.87,$39.50
 FBAK,First National Bank Alaska,0.003,1,,0.27,$202.54,$165.01,22.74,$211.60
 NTB,Bank of N.T. Butterfield & Son Ltd,0.003,1,,0.25,$52.81,$46.54,13.47,$63.60
+HG,Hamilton Insurance Grou Cl B,0.003,1,,0.25,$37.43,$23.86,56.87,$39.50
+GNE,Genie Energy Ltd.,0.003,1,,0.27,$18.78,$12.51,50.12,$19.53
 SHAZ,Sharonai Holdings Inc,0.003,1,,0.27,$23.07,$1.90,1114.21,$139.00
 NOVT,Novanta Inc.,0.003,1,,0.29,$124.52,$98.21,26.79,$176.38
-GNE,Genie Energy Ltd.,0.003,1,,0.27,$18.78,$12.51,50.12,$19.53
 PHVS,Pharvaris NV,0.003,1,,0.28,$34.00,$23.15,46.87,$43.25
 ABR,Arbor Realty Trust Inc.,0.003,1,,0.21,$0.92,$0.85,8.24,$8.43
 ONC,BeiGene Ltd,0.003,1,,0.22,$451.11,$253.95,77.64,$451.38
-LEGH,Legacy Housing Corp.,0.003,1,,0.25,$30.01,$18.29,64.08,$39.38
-MYRG,MYR Group Inc.,0.003,1,,0.28,$294.12,$209.38,40.47,$503.57
-ASGN,ASGN Inc.,0.003,1,,0.28,,,,
 SARO,Standardaero Inc,0.003,1,,0.22,$29.55,$19.56,51.07,$34.48
+MYRG,MYR Group Inc.,0.003,1,,0.28,$294.12,$209.38,40.47,$503.57
+LEGH,Legacy Housing Corp.,0.003,1,,0.25,$30.01,$18.29,64.08,$39.38
+ASGN,ASGN Inc.,0.003,1,,0.28,,,,
 MO,Altria Group Inc.,0.002,5,$67.34,0.12,$79.28,$52.17,51.96,$79.97
 AMT,American Tower Corp.,0.002,4,$163.68,0.10,$187.78,$158.35,18.59,$202.50
 APA,APA Corp.,0.002,3,$41.54,0.07,$45.36,$22.60,100.71,$52.96
@@ -1106,14 +1106,14 @@ RF,Regions Financial Corp.,0.002,3,$26.88,0.15,$26.43,$23.98,10.22,$31.80
 MBGL,Mobility Global Inc,0.002,3,$17.14,0.09,$24.28,$16.91,43.58,$25.86
 IWD,Ishares Russell 1000 Value E,0.002,3,$247.94,0.13,$257.27,$205.40,25.25,$267.24
 ROST,Ross Stores Inc.,0.002,3,$233.39,0.12,$205.03,$174.58,17.44,$256.50
-IBN,ICICI Bank Ltd.,0.002,2,$27.55,0.14,$37.42,$24.87,50.46,$37.56
 HON,Honeywell Int'l Inc.,0.002,2,$210.94,0.19,$232.74,$188.52,23.46,$250.46
+IBN,ICICI Bank Ltd.,0.002,2,$27.55,0.14,$37.42,$24.87,50.46,$37.56
 HUN,Huntsman Corp.,0.002,2,$8.40,0.12,$9.31,$7.92,17.55,$15.78
 SMHI,SEACOR Marine Holdings Inc.,0.002,2,$8.12,0.19,$8.21,$5.75,42.78,$10.00
 RCI,Rogers Communications Inc.,0.002,2,$30.87,0.18,$36.45,$29.26,24.57,$39.99
+VALE,Vale SA,0.002,2,$13.41,0.20,$10.23,$9.26,10.48,$17.45
 LW,Lamb Weston Hldgs Inc.,0.002,2,$41.69,0.15,$52.59,$36.76,43.06,$58.68
 HLT,Hilton Worldwide Holdings,0.002,2,$318.12,0.11,$369.84,$266.71,38.67,$381.18
-VALE,Vale SA,0.002,2,$13.41,0.20,$10.23,$9.26,10.48,$17.45
 CECO,CECO Environmental Corp.,0.002,2,$69.64,0.10,$54.65,$37.15,47.11,$101.24
 PAAS,Pan American Silver Corp.,0.002,2,$45.49,0.17,$35.81,$29.43,21.68,$69.00
 GTX,Garrett Motion Inc.,0.002,2,$26.02,0.10,$21.73,$16.15,34.55,$36.00
@@ -1123,60 +1123,60 @@ FIX,Comfort Systems USA Inc.,0.002,2,$1654.08,0.17,$1183.17,$876.58,34.98,$2070.
 HR,Healthcare Realty Trust Inc.,0.002,2,$17.74,0.12,$20.74,$15.52,33.63,$21.50
 WU,Western Union Co.,0.002,2,$5.90,0.13,$6.59,$5.82,13.23,$9.44
 IXN,Ishares Global Tech ETF,0.002,2,$148.22,0.17,$120.98,$95.00,27.35,$154.04
-AMTM,Amentum Holdings Inc.,0.002,1,,0.16,$25.70,$17.72,45.03,$38.11
 ADNT,Adient plc,0.002,1,,0.18,$15.26,$14.09,8.30,$27.32
 TRP,TC Energy,0.002,1,,0.16,$67.15,$51.16,31.25,$70.15
+AMTM,Amentum Holdings Inc.,0.002,1,,0.16,$25.70,$17.72,45.03,$38.11
 SABR,Sabre Corp.,0.002,1,,0.15,$1.85,$0.81,128.40,$2.50
-LBRT,Liberty Oilfield Services Inc.,0.002,1,,0.14,$14.07,$10.55,33.36,$33.99
 MINN,Mairs & Power Mn Muni Bond,0.002,1,,0.14,$21.45,$20.39,5.20,$22.66
-BTE,Baytex Energy Corp.,0.002,1,,0.15,$4.00,$2.93,36.52,$5.61
+LBRT,Liberty Oilfield Services Inc.,0.002,1,,0.14,$14.07,$10.55,33.36,$33.99
 SCSC,ScanSource Inc.,0.002,1,,0.16,$43.57,$33.76,29.06,$66.78
+BTE,Baytex Energy Corp.,0.002,1,,0.15,$4.00,$2.93,36.52,$5.61
 ZD,Ziff Davis Inc.,0.002,1,,0.17,$52.38,$22.45,133.32,$60.48
 SWIM,Latham Group Inc,0.002,1,,0.16,$8.93,$4.64,92.46,$8.99
 EHC,Encompass Health Corp.,0.002,1,,0.13,$137.28,$92.25,48.81,$143.90
-PRG,PROG Holdings Inc.,0.002,1,,0.14,$44.83,$25.09,78.68,$47.40
-FROG,JFrog Ltd,0.002,1,,0.15,$120.10,$34.05,252.72,$122.67
 BNTX,Biontech Se ADR,0.002,1,,0.19,$97.90,$79.52,23.11,$124.00
 PEB,Pebblebrook Hotel Trust,0.002,1,,0.16,$22.10,$10.64,107.71,$22.52
+PRG,PROG Holdings Inc.,0.002,1,,0.14,$44.83,$25.09,78.68,$47.40
+FROG,JFrog Ltd,0.002,1,,0.15,$120.10,$34.05,252.72,$122.67
 MOAT,Vaneck Morningstar Wide Moat,0.002,1,,0.13,$114.77,$94.07,22.00,$118.52
-FNDF,Schwab Fndmn Intl Lrg Co ETF,0.002,1,,0.15,$52.58,$43.73,20.24,$56.48
 BUDFF,Anheuser Busch Inbev SA NV,0.002,1,,0.15,$78.05,$58.91,32.49,$86.30
+FNDF,Schwab Fndmn Intl Lrg Co ETF,0.002,1,,0.15,$52.58,$43.73,20.24,$56.48
 PPC,Pilgrim's Pride Corp.,0.002,1,,0.14,$30.24,$25.00,20.96,$44.84
 WGO,Winnebago Industries Inc.,0.002,1,,0.13,$30.87,$21.95,40.64,$48.44
+JGRW,Jensen Quality Growth ETF,0.002,1,,0.15,$28.47,$23.52,21.05,$29.71
 CF,CF Industries Holdings Inc.,0.002,1,,0.15,$120.31,$73.97,62.65,$140.99
 WSFS,WSFS Financial Corp.,0.002,1,,0.19,$74.33,$53.75,38.29,$83.09
 SLQT,Selectquote Inc.,0.002,1,,0.16,$7.39,$4.72,56.57,$35.20
-JGRW,Jensen Quality Growth ETF,0.002,1,,0.15,$28.47,$23.52,21.05,$29.71
-VRM,Vroom Inc,0.002,1,,0.13,$4.72,$4.44,6.31,$27.75
 TRMLF,Tourmaline Oil Corp,0.002,1,,0.19,$45.06,$40.04,12.54,$50.39
-RERE,AiHuiShou International Co. Ltd. ADS,0.002,1,,0.18,$3.93,$3.50,12.29,$6.32
+VRM,Vroom Inc,0.002,1,,0.13,$4.72,$4.44,6.31,$27.75
+GFI,Gold Fields Ltd.,0.002,1,,0.18,$36.93,$30.43,21.36,$58.68
 DOCN,DigitalOcean Holdings Inc.,0.002,1,,0.18,$80.88,$43.81,84.62,$187.50
-XLE,Energy Select Sector SPDR,0.002,1,,0.15,$62.91,$42.56,47.81,$70.15
-SLV,iShares Silver Trust,0.002,1,,0.17,$41.72,$34.48,21.00,$109.83
+RERE,AiHuiShou International Co. Ltd. ADS,0.002,1,,0.18,$3.93,$3.50,12.29,$6.32
 PLOW,Douglas Dynamics,0.002,1,,0.16,$38.41,$30.80,24.71,$54.60
 LAB,Standard Biotools Inc,0.002,1,,0.13,$21.11,$13.65,54.65,$60.20
-GFI,Gold Fields Ltd.,0.002,1,,0.18,$36.93,$30.43,21.36,$58.68
+XLE,Energy Select Sector SPDR,0.002,1,,0.15,$62.91,$42.56,47.81,$70.15
+SLV,iShares Silver Trust,0.002,1,,0.17,$41.72,$34.48,21.00,$109.83
 MMI,Marcus & Millichap Inc.,0.002,1,,0.18,$22.29,$22.28,0.04,$33.28
 NTNX,Nutanix Inc.,0.002,1,,0.20,$48.07,$34.01,41.34,$75.98
 CNP,CenterPoint Energy,0.002,1,,0.18,$41.88,$36.15,15.85,$44.72
 ORIC,ORIC Pharmaceuticals Inc.,0.002,1,,0.15,$9.06,$7.23,25.31,$14.68
-FPAG,Fpa Global Equity ETF New,0.002,1,,0.18,$42.30,$34.88,21.27,$43.58
-RUSHB,Rush Enterprises Inc. - CL B,0.002,1,,0.18,$57.81,$35.58,62.48,$63.25
-SHOE,Shoe Carnival Inc.,0.002,1,,0.14,$10.39,$10.06,3.28,$20.86
 AZUL,Azul S.A.,0.002,1,,0.17,$4.07,$3.32,22.59,$14.00
+FPAG,Fpa Global Equity ETF New,0.002,1,,0.18,$42.30,$34.88,21.27,$43.58
+SHOE,Shoe Carnival Inc.,0.002,1,,0.14,$10.39,$10.06,3.28,$20.86
+RUSHB,Rush Enterprises Inc. - CL B,0.002,1,,0.18,$57.81,$35.58,62.48,$63.25
 NSSC,Napco Security Technologies Inc.,0.002,1,,0.17,$31.73,$28.57,11.06,$51.52
+JRVR,James River Group Holdings I,0.002,1,,0.20,$2.80,$2.46,13.82,$7.15
 BULL,Webull Corp,0.002,1,,0.16,$3.88,$3.87,0.26,$10.37
 IGV,Ishares Expanded Tech Softwa,0.002,1,,0.15,$100.92,$73.92,36.53,$113.70
 HTLD,Heartland Express,0.002,1,,0.15,$10.37,$8.81,17.71,$16.58
-JRVR,James River Group Holdings I,0.002,1,,0.20,$2.80,$2.46,13.82,$7.15
+IVVD,Invivyd Inc.,0.002,1,,0.17,$0.74,$0.41,80.49,$3.01
 MORN,Morningstar Inc.,0.002,1,,0.17,$236.11,$140.69,67.82,$251.04
+BWLP,Bw Lpg Ltd,0.002,1,,0.15,$22.35,$9.89,125.99,$25.24
 PSLV,Sprott Physical Silver Trust,0.002,1,,0.16,$15.12,$12.36,22.33,$38.13
 ADMA,ADMA Biologics Inc.,0.002,1,,0.13,$12.97,$7.21,79.89,$20.46
-BWLP,Bw Lpg Ltd,0.002,1,,0.15,$22.35,$9.89,125.99,$25.24
-IVVD,Invivyd Inc.,0.002,1,,0.17,$0.74,$0.41,80.49,$3.01
+RMBS,Rambus Inc.,0.002,1,,0.18,$77.62,$62.26,24.67,$174.10
 SOXX,Ishares Semiconductor ETF,0.002,1,,0.18,$137.60,$94.64,45.39,$218.51
 DKS,Dick's Sporting Goods Inc.,0.002,1,,0.17,$142.54,$119.27,19.51,$242.09
-RMBS,Rambus Inc.,0.002,1,,0.18,$77.62,$62.26,24.67,$174.10
 IDCC,InterDigital Inc.,0.002,1,,0.15,$267.86,$242.73,10.35,$385.45
 MPC,Marathon Petroleum Corp.,0.001,4,$395.61,0.03,$376.21,$159.63,135.68,$492.61
 CAH,Cardinal Health Inc.,0.001,4,$222.44,0.09,$270.11,$179.64,50.36,$286.29
@@ -1193,151 +1193,152 @@ XLK,Technology Select Sect SPDR,0.001,3,$195.63,0.04,$160.81,$126.38,27.24,$203.
 DOCS,Doximity Inc.,0.001,3,$28.34,0.10,$29.31,$17.15,70.90,$51.40
 LYG,Lloyds TSB Grp Plc ADR,0.001,3,$5.63,0.06,$4.90,$4.63,5.83,$6.25
 AEIS,Advanced Energy Industries,0.001,3,$281.80,0.04,$221.64,$178.28,24.32,$396.97
-CM,Can Imperial Bk Of Commerce,0.001,3,$110.33,0.07,$109.48,$87.55,25.05,$124.03
 EQIX,Equinix Inc.,0.001,3,$1011.56,0.08,$1014.52,$710.26,42.84,$1113.07
-PLXS,Plexus Corp.,0.001,2,$260.96,0.08,$200.93,$146.81,36.86,$307.06
-VREX,Varex Imaging Corp.,0.001,2,$18.45,0.10,$18.30,$9.09,101.32,$18.63
-ZGN,Ermenegildo Zegna Nv,0.001,2,$12.50,0.04,$13.71,$8.56,60.16,$15.95
+CM,Can Imperial Bk Of Commerce,0.001,3,$110.33,0.07,$109.48,$87.55,25.05,$124.03
 SMTC,Semtech Corp.,0.001,2,$178.34,0.06,$105.37,$66.75,57.86,$201.99
-JHX,James Hardie Industries PLC,0.001,2,$25.31,0.06,$28.31,$17.36,63.08,$31.43
-RDNT,RadNet Inc.,0.001,2,$68.94,0.08,$72.60,$50.82,42.86,$81.87
+PLXS,Plexus Corp.,0.001,2,$260.96,0.08,$200.93,$146.81,36.86,$307.06
+ZGN,Ermenegildo Zegna Nv,0.001,2,$12.50,0.04,$13.71,$8.56,60.16,$15.95
+VREX,Varex Imaging Corp.,0.001,2,$18.45,0.10,$18.30,$9.09,101.32,$18.63
 MAN,ManpowerGroup,0.001,2,$55.58,0.06,$46.11,$24.20,90.54,$62.89
+RDNT,RadNet Inc.,0.001,2,$68.94,0.08,$72.60,$50.82,42.86,$81.87
+JHX,James Hardie Industries PLC,0.001,2,$25.31,0.06,$28.31,$17.36,63.08,$31.43
 MRVI,Maravai LifeSciences Holdings Inc.,0.001,2,$7.66,0.08,$7.65,$2.80,173.21,$9.42
-GLBE,Global E Online Ltd,0.001,2,$39.73,0.04,$37.38,$26.85,39.22,$45.28
 TALO,Talos Energy Inc.,0.001,2,$16.35,0.06,$14.43,$10.33,39.69,$18.76
+GLBE,Global E Online Ltd,0.001,2,$39.73,0.04,$37.38,$26.85,39.22,$45.28
 FFIV,F5 Networks,0.001,2,$445.22,0.08,$395.90,$243.03,62.90,$483.30
 BSM,Black Stone Minerals L.P.,0.001,2,$14.32,0.11,$13.36,$12.07,10.69,$14.83
 TD,Toronto-Dominion Bank,0.001,2,$117.76,0.04,$112.61,$84.23,33.69,$128.79
+M,Macy's Inc.,0.001,2,$22.77,0.06,$20.38,$16.42,24.12,$26.36
 PLTR,Palantir Technologies Inc.,0.001,2,$187.09,0.07,$177.92,$106.37,67.27,$212.94
 LTH,Life Time Group Holdings Inc,0.001,2,$39.88,0.06,$49.56,$25.20,96.67,$50.36
-M,Macy's Inc.,0.001,2,$22.77,0.06,$20.38,$16.42,24.12,$26.36
-GBCI,Glacier Bancorp,0.001,2,$43.20,0.04,$43.70,$40.88,6.90,$54.14
 SHG,Shinhan Financial Group Company,0.001,2,$77.67,0.08,$66.39,$50.38,31.78,$85.57
 GLW,Corning Inc.,0.001,2,$153.76,0.12,$112.93,$83.31,35.55,$270.63
+GBCI,Glacier Bancorp,0.001,2,$43.20,0.04,$43.70,$40.88,6.90,$54.14
 HZN,Bright Horizon Energy Corp.,0.001,2,$70.08,0.06,$80.92,$64.82,24.84,$87.64
 DNA,Ginkgo Bioworks Holdings Inc.,0.001,2,$12.83,0.11,$7.27,$5.37,35.38,$18.22
 FTK,Flotek Industries Inc.,0.001,2,$29.32,0.05,$27.15,$14.63,85.58,$39.67
 VECO,Veeco Instruments,0.001,2,$51.90,0.03,$39.59,$27.30,45.02,$86.63
-AG,First Majestic Silver Corp.,0.001,2,$17.69,0.05,$12.62,$10.06,25.45,$31.95
 LDOS,Leidos Holdings,0.001,2,$121.83,0.09,$140.67,$98.54,42.75,$203.11
-VICR,Vicor Corp.,0.001,2,$288.94,0.04,$140.75,$91.25,54.25,$382.65
 WMG,Warner Music Group Corp. CL A,0.001,2,$27.62,0.06,$33.19,$22.90,44.93,$34.75
 GWW,W.W. Grainger Inc.,0.001,2,$1245.86,0.10,$1480.64,$950.55,55.77,$1518.78
+VICR,Vicor Corp.,0.001,2,$288.94,0.04,$140.75,$91.25,54.25,$382.65
+AG,First Majestic Silver Corp.,0.001,2,$17.69,0.05,$12.62,$10.06,25.45,$31.95
 CAKE,Cheesecake Factory,0.001,2,$105.25,0.05,$108.53,$45.77,137.12,$120.78
-SNA,Snap-On Inc.,0.001,2,$363.36,0.10,$360.88,$326.33,10.59,$417.18
 DOC,Healthpeak Properties Inc.,0.001,2,$19.97,0.04,$20.70,$14.81,39.77,$22.49
-MXL,MaxLinear Inc.,0.001,2,$90.31,0.05,$46.40,$14.70,215.65,$128.30
-MSM,MSC Industrial Direct,0.001,2,$123.72,0.09,$121.29,$76.11,59.36,$132.95
 HNGE,Hinge Health Inc A,0.001,2,$97.24,0.05,$118.72,$30.08,294.68,$126.40
+MSM,MSC Industrial Direct,0.001,2,$123.72,0.09,$121.29,$76.11,59.36,$132.95
+SNA,Snap-On Inc.,0.001,2,$363.36,0.10,$360.88,$326.33,10.59,$417.18
+MXL,MaxLinear Inc.,0.001,2,$90.31,0.05,$46.40,$14.70,215.65,$128.30
 AEHR,Aehr Test Systems,0.001,2,$99.62,0.09,$51.43,$19.90,158.44,$147.40
 RKLB,Rocket Lab Corp.,0.001,2,$69.75,0.05,$55.93,$42.12,32.79,$151.00
 GLBAV-OLD,GCI Liberty Inc. Series A,0.001,2,$23.12,0.06,,,,
 PPTA,Perpetua Resources Corp,0.001,2,$21.56,0.04,$17.74,$13.29,33.48,$37.37
 HL,Hecla Mining Co.,0.001,2,$17.06,0.06,$13.00,$10.24,26.95,$34.14
-RJET,Republic Airways Holdings Inc.,0.001,1,,0.08,$21.90,$15.37,42.49,$26.70
-DIA,SPDR Djia Trust,0.001,1,,0.05,$507.56,$446.65,13.64,$544.31
-PHIN,PHINIA Inc.,0.001,1,,0.06,$71.28,$52.87,34.82,$86.18
-ENB,Enbridge Inc.,0.001,1,,0.06,$48.71,$42.66,14.18,$56.84
 GFR,Greenfire Resources Ltd,0.001,1,,0.08,$7.72,$3.54,118.08,$7.81
+ENB,Enbridge Inc.,0.001,1,,0.06,$48.71,$42.66,14.18,$56.84
+PHIN,PHINIA Inc.,0.001,1,,0.06,$71.28,$52.87,34.82,$86.18
+DIA,SPDR Djia Trust,0.001,1,,0.05,$507.56,$446.65,13.64,$544.31
+RJET,Republic Airways Holdings Inc.,0.001,1,,0.08,$21.90,$15.37,42.49,$26.70
 DMRA,Damora Therapeutics Inc.,0.001,1,,0.08,$26.36,$16.50,59.76,$38.33
-CLFD,Clearfield Inc.,0.001,1,,0.05,$29.79,$23.76,25.38,$52.73
+HVT,Haverty Furniture,0.001,1,,0.12,$23.19,$19.31,20.09,$30.18
 HTZWW,Hertz Global Hldgs Inc. WTS,0.001,1,,0.07,$0.60,$0.51,17.65,$3.88
 BRX,Brixmor Property Group Inc.,0.001,1,,0.05,$30.75,$23.60,30.30,$32.49
+ETON,Eton Pharmaceuticals Inc.,0.001,1,,0.06,$72.16,$14.27,405.68,$72.66
 STGW,Stagwell Inc.,0.001,1,,0.12,$11.46,$4.29,167.13,$12.26
 TBI,TrueBlue Inc.,0.001,1,,0.08,$11.63,$3.18,265.72,$13.59
 ITA,Ishares U.S. Aerospace & Def,0.001,1,,0.10,$73.17,$65.79,11.22,$85.43
-HVT,Haverty Furniture,0.001,1,,0.12,$23.19,$19.31,20.09,$30.18
 AEG,Aegon Ltd,0.001,1,,0.09,$8.54,$6.39,33.65,$9.36
-ETON,Eton Pharmaceuticals Inc.,0.001,1,,0.06,$72.16,$14.27,405.68,$72.66
-KNF,Knife River Corp.,0.001,1,,0.06,$53.50,$47.79,11.95,$96.28
+CLFD,Clearfield Inc.,0.001,1,,0.05,$29.79,$23.76,25.38,$52.73
+SPG,Simon Property Group Inc.,0.001,1,,0.05,$232.59,$171.98,35.24,$237.27
 CUZ,Cousins Properties,0.001,1,,0.06,$29.53,$20.28,45.61,$32.57
 SION,Sionna Therapeutics Inc,0.001,1,,0.05,$2.89,$2.75,5.09,$54.97
-SPG,Simon Property Group Inc.,0.001,1,,0.05,$232.59,$171.98,35.24,$237.27
-GRAB,Grab Holdings Ltd Cl A,0.001,1,,0.10,$2.79,$2.67,4.49,$5.36
+KNF,Knife River Corp.,0.001,1,,0.06,$53.50,$47.79,11.95,$96.28
+H,Hyatt Hotels Corp.,0.001,1,,0.07,$191.88,$137.19,39.86,$206.51
 UVSP,Univest Financial Corp.,0.001,1,,0.06,$37.61,$30.89,21.75,$44.97
 PRLB,Proto Labs Inc.,0.001,1,,0.06,$68.32,$50.43,35.47,$99.96
-H,Hyatt Hotels Corp.,0.001,1,,0.07,$191.88,$137.19,39.86,$206.51
-HXL,Hexcel Corp.,0.001,1,,0.12,$78.30,$71.40,9.66,$111.28
+GRAB,Grab Holdings Ltd Cl A,0.001,1,,0.10,$2.79,$2.67,4.49,$5.36
 DC,Dakota Gold Corp,0.001,1,,0.12,$4.24,$3.22,31.68,$7.25
 INFQ,Infleqtion Inc,0.001,1,,0.10,$9.19,$5.77,59.27,$21.28
-IMVT,Immunovant Inc.,0.001,1,,0.07,$37.71,$22.33,68.88,$45.42
-USNA,USANA Health Sciences,0.001,1,,0.05,$13.70,$11.94,14.74,$23.59
 EWT,Ishares Msci Taiwan ETF,0.001,1,,0.09,$89.84,$59.96,49.83,$118.47
 RXO,Rxo Inc,0.001,1,,0.05,$29.54,$11.18,164.22,$29.90
-BFLY,Butterfly Network Inc,0.001,1,,0.08,$6.13,$2.82,117.38,$10.21
+USNA,USANA Health Sciences,0.001,1,,0.05,$13.70,$11.94,14.74,$23.59
+HXL,Hexcel Corp.,0.001,1,,0.12,$78.30,$71.40,9.66,$111.28
+IMVT,Immunovant Inc.,0.001,1,,0.07,$37.71,$22.33,68.88,$45.42
+DRH,DiamondRock Hospitality Co.,0.001,1,,0.10,$15.04,$8.27,81.86,$15.12
 GCO,Genesco Inc.,0.001,1,,0.11,$28.88,$21.93,31.69,$43.60
 ASND,Ascendis Pharma,0.001,1,,0.05,$281.35,$188.08,49.59,$286.15
+BFLY,Butterfly Network Inc,0.001,1,,0.08,$6.13,$2.82,117.38,$10.21
 WT,WisdomTree Investments,0.001,1,,0.06,$21.19,$11.12,90.56,$25.87
-DRH,DiamondRock Hospitality Co.,0.001,1,,0.10,$15.04,$8.27,81.86,$15.12
-EWJ,iShares MSCI Japan ETF,0.001,1,,0.06,$90.76,$79.28,14.48,$99.98
-NSP,Insperity Inc.,0.001,1,,0.07,$51.56,$17.80,189.66,$54.56
 RRC,Range Resources Corp.,0.001,1,,0.05,$49.10,$32.44,51.36,$56.90
 WB,Weibo Corp.,0.001,1,,0.12,$4.88,$4.88,0.00,$10.54
-TRVI,Trevi Therapeutics Inc.,0.001,1,,0.05,$15.23,$9.82,55.09,$20.22
 ASIX,AdvanSix Inc.,0.001,1,,0.06,$13.69,$12.48,9.70,$26.00
 AXTI,AXT Inc.,0.001,1,,0.06,$36.70,$11.50,219.13,$143.16
-AFLYY,Air France Klm ADR,0.001,1,,0.10,$1.57,$0.99,58.59,$1.58
+NSP,Insperity Inc.,0.001,1,,0.07,$51.56,$17.80,189.66,$54.56
+TRVI,Trevi Therapeutics Inc.,0.001,1,,0.05,$15.23,$9.82,55.09,$20.22
+EWJ,iShares MSCI Japan ETF,0.001,1,,0.06,$90.76,$79.28,14.48,$99.98
 ALRS,Alerus Financial Corp.,0.001,1,,0.06,$31.13,$21.04,47.96,$35.49
+AFLYY,Air France Klm ADR,0.001,1,,0.10,$1.57,$0.99,58.59,$1.58
 OSCR,Oscar Health Inc.,0.001,1,,0.06,$25.69,$10.69,140.32,$38.50
-FIVN,Five9 Inc.,0.001,1,,0.07,$26.17,$13.29,96.91,$40.00
-IEUR,iShares Core MSCI Europe ETF,0.001,1,,0.09,$73.15,$65.78,11.20,$78.90
 ZIM,Zim Integrated Shipping Serv,0.001,1,,0.08,$31.27,$16.78,86.35,$31.28
-RCKT,Rocket Pharmaceuticals Inc.,0.001,1,,0.08,$2.58,$1.94,32.99,$5.45
+NG,NovaGold Resources,0.001,1,,0.06,$5.26,$4.64,13.36,$14.40
 VGK,Vanguard FTSE Europe ETF,0.001,1,,0.07,$86.25,$77.44,11.38,$93.06
 CBOE,CBOE Holdings Inc.,0.001,1,,0.09,$371.25,$225.97,64.29,$378.83
 AII,American Integrity Insurance,0.001,1,,0.08,$29.78,$16.19,83.94,$32.21
-NG,NovaGold Resources,0.001,1,,0.06,$5.26,$4.64,13.36,$14.40
+GKOS,Glaukos Corp.,0.001,1,,0.06,$266.37,$93.96,183.49,$276.33
+FIVN,Five9 Inc.,0.001,1,,0.07,$26.17,$13.29,96.91,$40.00
 MBUU,Malibu Boats Inc.,0.001,1,,0.12,$20.30,$18.41,10.27,$34.97
 PENG,Penguin Solutions Inc.,0.001,1,,0.05,$43.80,$16.04,173.07,$89.86
-GKOS,Glaukos Corp.,0.001,1,,0.06,$266.37,$93.96,183.49,$276.33
 AMPX,Amprius Technologies Inc,0.001,1,,0.05,$7.33,$5.15,42.33,$24.23
 WRLC,Windrock Ltd Co,0.001,1,,0.07,,,,
-ARTV,Artiva Biotherapeutics Inc,0.001,1,,0.06,$4.11,$2.96,38.85,$14.53
-OBT,Orange County Bancorp Inc,0.001,1,,0.05,$37.35,$26.42,41.37,$41.41
-VPG,Vishay Precision Group,0.001,1,,0.05,$51.36,$36.36,41.25,$151.78
-KELYA,Kelly Services,0.001,1,,0.12,$12.93,$8.14,58.85,$17.57
-ESGD,Ishares Trust Ishares Esg Aw,0.001,1,,0.06,$100.79,$90.31,11.60,$108.00
+IEUR,iShares Core MSCI Europe ETF,0.001,1,,0.09,$73.15,$65.78,11.20,$78.90
+RCKT,Rocket Pharmaceuticals Inc.,0.001,1,,0.08,$2.58,$1.94,32.99,$5.45
 VYMI,Vanguard Int High Dvd Yld In,0.001,1,,0.08,$99.25,$84.71,17.16,$106.45
 AMBA,Ambarella Inc.,0.001,1,,0.08,$35.47,$30.50,16.30,$96.36
-MRX,Marex Group Plc,0.001,1,,0.05,$62.56,$55.10,13.54,$78.93
-FPAS,Fpa Short Duration Govt ETF,0.001,1,,0.09,$24.08,$23.53,2.34,$24.74
+ARTV,Artiva Biotherapeutics Inc,0.001,1,,0.06,$4.11,$2.96,38.85,$14.53
+VPG,Vishay Precision Group,0.001,1,,0.05,$51.36,$36.36,41.25,$151.78
+ESGD,Ishares Trust Ishares Esg Aw,0.001,1,,0.06,$100.79,$90.31,11.60,$108.00
+OBT,Orange County Bancorp Inc,0.001,1,,0.05,$37.35,$26.42,41.37,$41.41
+KELYA,Kelly Services,0.001,1,,0.12,$12.93,$8.14,58.85,$17.57
 KOP,Koppers Holdings Inc.,0.001,1,,0.12,$31.79,$26.27,21.01,$52.74
+FPAS,Fpa Short Duration Govt ETF,0.001,1,,0.09,$24.08,$23.53,2.34,$24.74
 BELFB,Bel Fuse Inc. CL B,0.001,1,,0.11,$221.24,$160.47,37.87,$335.10
 NVMI,Nova Ltd,0.001,1,,0.05,$326.21,$270.69,20.51,$615.99
-SCZ,Ishares Msci Eafe Small Cap,0.001,1,,0.05,$80.61,$74.41,8.33,$87.85
-XOP,SPDR S&P Oil & Gas Exploration & Production ETF,0.001,1,,0.10,$171.53,$121.58,41.08,$206.05
+MRX,Marex Group Plc,0.001,1,,0.05,$62.56,$55.10,13.54,$78.93
 RNG,RingCentral Inc.,0.001,1,,0.07,$74.02,$23.97,208.80,$97.98
 VCTR,Victory Capital Holdings,0.001,1,,0.05,$125.00,$60.10,107.99,$130.67
+SCZ,Ishares Msci Eafe Small Cap,0.001,1,,0.05,$80.61,$74.41,8.33,$87.85
+XOP,SPDR S&P Oil & Gas Exploration & Production ETF,0.001,1,,0.10,$171.53,$121.58,41.08,$206.05
 EAF,GrafTech International Ltd.,0.001,1,,0.12,$7.64,$4.92,55.28,$19.72
+JAKK,JAKKS Pacific,0.001,1,,0.07,$32.26,$15.50,108.13,$37.16
 QCRH,QCR Holdings Inc.,0.001,1,,0.08,$92.77,$79.35,16.91,$107.95
 GMED,Globus Medical Inc.,0.001,1,,0.07,$75.30,$66.63,13.01,$101.40
-PEYUF,Peyto Exploration & Development Corp.,0.001,1,,0.08,$17.69,$14.27,23.97,$20.37
-UNFI,United Natural Foods,0.001,1,,0.05,$50.78,$30.91,64.28,$57.02
-SPSM,Ss SPDR P S&P 600 Small Cap,0.001,1,,0.07,$53.88,$46.20,16.62,$58.36
 KEY,KeyCorp,0.001,1,,0.09,$19.22,$18.18,5.72,$23.60
 SONY,Sony Group Corp.,0.001,1,,0.06,$26.27,$19.32,35.97,$28.65
-SPYX,SPDR S&P 500 Fossil Fuel Res,0.001,1,,0.07,$59.75,$51.06,17.02,$64.05
 BLLN,Billiontoone Inc Cl A,0.001,1,,0.05,$104.52,$61.96,68.69,$150.44
 WTFC,Wintrust Financial Corp.,0.001,1,,0.08,$143.27,$127.78,12.12,$166.06
 CDNA,CareDx Inc.,0.001,1,,0.05,$83.24,$15.56,434.96,$90.87
 SPRY,Ars Pharmaceuticals Inc,0.001,1,,0.10,$3.71,$2.44,52.05,$13.15
+SPYX,SPDR S&P 500 Fossil Fuel Res,0.001,1,,0.07,$59.75,$51.06,17.02,$64.05
+SPSM,Ss SPDR P S&P 600 Small Cap,0.001,1,,0.07,$53.88,$46.20,16.62,$58.36
 SCHB,Schwab Us Broad Market ETF,0.001,1,,0.07,$28.13,$24.15,16.48,$30.07
+PEYUF,Peyto Exploration & Development Corp.,0.001,1,,0.08,$17.69,$14.27,23.97,$20.37
+UNFI,United Natural Foods,0.001,1,,0.05,$50.78,$30.91,64.28,$57.02
 LASR,nLight Inc.,0.001,1,,0.08,$39.90,$28.70,39.02,$86.95
 HELE,Helen of Troy Ltd.,0.001,1,,0.05,$35.79,$13.85,158.41,$39.03
-CASK,Sempreon Inc.,0.001,1,,0.08,$16.63,$12.33,34.87,$25.91
 KCE,Ss SPDR S&P Cap Mkts ETF,0.001,1,,0.12,$152.85,$131.25,16.46,$172.47
 ALT,Altimmune Inc.,0.001,1,,0.06,$1.71,$1.27,34.65,$6.44
-SDY,SPDR S&P Dividend ETF,0.001,1,,0.05,$164.72,$134.80,22.20,$166.61
+CASK,Sempreon Inc.,0.001,1,,0.08,$16.63,$12.33,34.87,$25.91
 VIS,Vanguard Industrials ETF,0.001,1,,0.07,$327.76,$292.51,12.05,$361.43
+SDY,SPDR S&P Dividend ETF,0.001,1,,0.05,$164.72,$134.80,22.20,$166.61
 IHI,Ishares U.S. Medical Devices,0.001,1,,0.07,$56.76,$47.22,20.20,$64.46
-CEF,Sprott Physical Gold And Sil,0.001,1,,0.05,$35.62,$31.23,14.06,$61.38
-IMXI,International Money Express Inc.,0.001,1,,0.09,$5.48,$4.80,14.17,$15.95
 WLFC,Willis Lease Finance Corp.,0.001,1,,0.05,$40.66,$36.27,12.10,$81.08
+IMXI,International Money Express Inc.,0.001,1,,0.09,$5.48,$4.80,14.17,$15.95
+CEF,Sprott Physical Gold And Sil,0.001,1,,0.05,$35.62,$31.23,14.06,$61.38
 PFG,Principal Financial Group,0.001,1,,0.11,$109.73,$82.99,32.22,$120.24
-CDLX,Cardlytics Inc.,0.001,1,,0.08,$1.26,$0.96,31.25,$15.55
 RYCEY,Rolls Royce Holdings Sp ADR,0.001,1,,0.07,$18.48,$14.29,29.32,$21.22
 BTG,B2Gold Corp.,0.001,1,,0.08,$5.04,$3.54,42.37,$6.18
 SFM,Sprouts Farmers Market Inc.,0.001,1,,0.07,$51.48,$46.38,11.00,$94.89
+CDLX,Cardlytics Inc.,0.001,1,,0.08,$1.26,$0.96,31.25,$15.55
 GIS,General Mills,0.000,4,$32.16,0.02,$33.51,$30.59,9.55,$47.04
 WAL,Western Alliance Bancorp,0.000,3,$75.14,0.04,$66.10,$64.72,2.13,$95.17
 THC,Tenet Healthcare Corp.,0.000,3,,0.00,$281.20,$157.58,78.45,$301.44
@@ -1361,33 +1362,33 @@ CVLG,Covenant Transportation Group Inc. CL A,0.000,2,$32.32,0.02,$34.15,$21.27,6
 IJH,Ishares Core S&P Midcap ETF,0.000,2,$71.99,0.03,$73.74,$65.01,13.43,$78.47
 BBY,Best Buy Co. Inc.,0.000,2,,0.00,$105.61,$53.81,96.26,$106.92
 SHO,Sunstone Hotel Investors Inc.,0.000,2,$11.21,0.03,$13.41,$8.47,58.32,$13.48
-SIMO,Silicon Motion Technol ADR,0.000,2,$280.00,0.02,$158.04,$82.42,91.75,$353.16
 WAY,Waystar Holding Corp,0.000,2,$25.34,0.02,$28.14,$17.26,63.04,$35.56
 LSCC,Lattice Semconductor,0.000,2,$125.61,0.01,$144.03,$71.27,102.09,$157.01
+SIMO,Silicon Motion Technol ADR,0.000,2,$280.00,0.02,$158.04,$82.42,91.75,$353.16
 MLI,Mueller Industries,0.000,2,$60.60,0.01,$53.22,$49.64,7.21,$70.69
-TXRH,Texas Roadhouse Inc-A,0.000,2,,0.00,$194.55,$151.97,28.02,$214.61
 WLK,Westlake Chemical Corp.,0.000,2,,0.00,$60.93,$57.04,6.82,$121.51
 ATRO,Astronics Corp.,0.000,2,$67.42,0.02,$64.31,$49.68,29.45,$99.89
-PNR,Pentair plc,0.000,2,$52.99,0.03,$71.20,$50.88,39.94,$107.49
+TXRH,Texas Roadhouse Inc-A,0.000,2,,0.00,$194.55,$151.97,28.02,$214.61
 O,Realty Income Corp.,0.000,2,$54.31,0.03,$60.25,$52.66,14.41,$65.63
 WPC,WP Carey,0.000,2,$64.63,0.01,$66.08,$60.41,9.39,$76.10
-SCHD,Schwab Us Dvd Equity ETF,0.000,2,$32.57,0.02,$35.71,$26.52,34.65,$36.38
 IVW,iShares S&P 500 Growth ETF,0.000,2,,0.00,$125.41,$107.93,16.20,$146.83
 WOLF,Wolfspeed Inc.,0.000,2,$28.12,0.01,$20.50,$13.49,51.96,$80.82
+SCHD,Schwab Us Dvd Equity ETF,0.000,2,$32.57,0.02,$35.71,$26.52,34.65,$36.38
+PNR,Pentair plc,0.000,2,$52.99,0.03,$71.20,$50.88,39.94,$107.49
 GHM,Graham Corp.,0.000,2,$86.32,0.02,$81.54,$55.76,46.23,$125.82
-CIEN,Ciena Corp.,0.000,2,$352.00,0.01,$278.01,$194.85,42.68,$637.51
 AGX,Argan Inc.,0.000,2,$377.93,0.03,$314.64,$252.88,24.42,$803.46
 RBRK,Rubrik Inc A,0.000,2,$114.44,0.02,$122.65,$42.25,190.30,$139.92
 VTR,Ventas Inc.,0.000,2,$85.02,0.04,$90.74,$72.49,25.18,$100.99
-TAC,TransAlta Corp.,0.000,2,,0.00,$14.61,$11.25,29.87,$15.67
-VB,Vanguard Small Cap ETF,0.000,2,$284.58,0.03,$290.87,$251.20,15.79,$308.60
-VV,Vanguard Large Cap ETF,0.000,2,$354.43,0.01,$335.82,$287.55,16.79,$360.68
+CIEN,Ciena Corp.,0.000,2,$352.00,0.01,$278.01,$194.85,42.68,$637.51
 VICI,VICI Properties Inc.,0.000,2,$22.97,0.02,$24.68,$22.43,10.03,$28.95
 EGP,EastGroup Properties SBI,0.000,2,$197.44,0.04,$201.05,$171.54,17.20,$224.75
+VB,Vanguard Small Cap ETF,0.000,2,$284.58,0.03,$290.87,$251.20,15.79,$308.60
+VV,Vanguard Large Cap ETF,0.000,2,$354.43,0.01,$335.82,$287.55,16.79,$360.68
+TAC,TransAlta Corp.,0.000,2,,0.00,$14.61,$11.25,29.87,$15.67
 AWK,American Water Works Inc.,0.000,2,$129.40,0.01,$157.04,$118.10,32.97,$158.66
+ORKA,Oruka Therapeutics Inc,0.000,2,$83.28,0.03,$105.09,$25.23,316.53,$115.52
 KNX,Knight-Swift Transportation,0.000,2,$63.61,0.01,$63.80,$49.07,30.02,$82.62
 LOCO,El Pollo Loco Holdings Inc.,0.000,2,$14.35,0.03,$15.60,$10.07,54.92,$17.40
-ORKA,Oruka Therapeutics Inc,0.000,2,$83.28,0.03,$105.09,$25.23,316.53,$115.52
 FORM,FormFactor Inc.,0.000,2,$149.35,0.01,$79.83,$53.41,49.47,$160.27
 UPWK,Upwork Inc.,0.000,2,$8.16,0.01,$7.70,$7.44,3.49,$22.84
 BEN,Franklin Resources,0.000,2,$32.14,0.01,$34.14,$21.68,57.47,$36.79
@@ -1395,111 +1396,111 @@ EFV,Ishares Msci Eafe Value ETF,0.000,2,,0.00,$39.17,$33.54,16.79,$41.61
 SITM,SiTime Corp.,0.000,2,$652.05,0.01,$424.31,$305.21,39.02,$901.81
 WWD,Woodward Inc.,0.000,2,$328.57,0.04,$365.82,$285.33,28.21,$450.07
 JBL,Jabil Inc.,0.000,2,$286.80,0.01,$245.68,$206.54,18.95,$428.70
-MTW,Manitowoc Co.,0.000,2,$21.46,0.03,$24.53,$11.06,121.79,$25.31
 RHP,Ryman Hospitality Properties,0.000,2,$119.55,0.02,$141.01,$86.75,62.55,$142.14
+MTW,Manitowoc Co.,0.000,2,$21.46,0.03,$24.53,$11.06,121.79,$25.31
 TT,Trane Technologies plc,0.000,2,$451.79,0.01,$422.35,$344.78,22.50,$503.45
 OGS,ONE Gas Inc.,0.000,2,$71.87,0.02,$85.80,$69.80,22.92,$88.55
-IAU,iShares Gold Trust,0.000,2,,0.00,$71.13,$64.39,10.47,$104.40
-BBWI,Bath & Body Works Inc.,0.000,2,,0.00,$18.08,$15.24,18.64,$23.98
 UFPI,UFP Industries Inc.,0.000,2,$77.22,0.02,$81.72,$73.40,11.34,$116.07
 NOK,Nokia Corp.,0.000,2,$10.14,0.01,$7.92,$5.93,33.56,$17.30
-INOD,Innodata Inc.,0.000,1,,0.00,$31.36,$27.84,12.64,$125.14
-STAG,STAG Industrial Inc.,0.000,1,,0.00,$37.26,$34.67,7.47,$42.16
-NATR,Nature's Sunshine Products Inc.,0.000,1,,0.00,$10.34,$9.38,10.23,$28.14
-RLGT,Radiant Logistics Inc.,0.000,1,,0.01,$10.11,$6.28,60.99,$10.25
-AQN,Algonquin Power & Utilities,0.000,1,,0.00,$5.87,$4.89,20.04,$6.86
-TGTX,TG Therapeutics Inc.,0.000,1,,0.02,$70.48,$26.76,163.38,$71.71
-SCCO,Southern Copper Corp.,0.000,1,,0.02,$152.71,$130.30,17.20,$219.89
+IAU,iShares Gold Trust,0.000,2,,0.00,$71.13,$64.39,10.47,$104.40
+BBWI,Bath & Body Works Inc.,0.000,2,,0.00,$18.08,$15.24,18.64,$23.98
+CHCT,Community Healthcare Trust Inc.,0.000,1,,0.03,$15.20,$12.30,23.58,$18.32
 ATO,Atmos Energy Corp.,0.000,1,,0.01,$172.64,$153.72,12.31,$189.05
+ORA,Ormat Technologies Inc.,0.000,1,,0.01,$92.32,$80.23,15.07,$146.03
+NATR,Nature's Sunshine Products Inc.,0.000,1,,0.00,$10.34,$9.38,10.23,$28.14
 PLSE,Pulse Biosciences Inc.,0.000,1,,0.02,$50.44,$13.12,284.45,$58.94
-ESTA,Establishment Labs Hldg Inc.,0.000,1,,0.03,$70.45,$53.16,32.52,$97.59
+RLGT,Radiant Logistics Inc.,0.000,1,,0.01,$10.11,$6.28,60.99,$10.25
+STAG,STAG Industrial Inc.,0.000,1,,0.00,$37.26,$34.67,7.47,$42.16
 QRVO-OLD,Qorvo Inc.,0.000,1,,0.00,$114.64,$74.92,53.02,$121.09
 IXJ,Ishares Global Healthcare Et,0.000,1,,0.00,$113.71,$89.49,27.06,$116.89
 AIRG,Airgain Inc,0.000,1,,0.00,$3.75,$3.28,14.33,$7.66
 QUIT,Achieve Life Sciences Inc,0.000,1,,0.01,$6.27,$2.62,139.31,$8.64
-FINV,Finvolution Group ADR,0.000,1,,0.04,$2.92,$2.16,35.19,$6.01
+ESTA,Establishment Labs Hldg Inc.,0.000,1,,0.03,$70.45,$53.16,32.52,$97.59
 CIA,Citizens Inc. CL A,0.000,1,,0.00,$3.32,$2.99,11.04,$6.54
-QQQM,Invesco Nasdaq 100 ETF,0.000,1,,0.02,$269.52,$228.24,18.09,$314.12
 HEI,HEICO Corp.,0.000,1,,0.00,$366.52,$256.02,43.16,$376.86
 DCOM,Dime Community Bancshares,0.000,1,,0.02,$37.93,$28.24,34.31,$44.89
-VOT,Vanguard Mid Cap Growth ETF,0.000,1,,0.00,$290.61,$247.58,17.38,$314.73
+FINV,Finvolution Group ADR,0.000,1,,0.04,$2.92,$2.16,35.19,$6.01
 RGR,Sturm Ruger,0.000,1,,0.00,$54.14,$30.50,77.51,$54.52
 SRRK,Scholar Rock Holding Corp.,0.000,1,,0.04,$54.55,$38.69,40.99,$61.76
 ESAB,ESAB Corp.,0.000,1,,0.01,$84.70,$62.74,35.00,$136.86
+INOD,Innodata Inc.,0.000,1,,0.00,$31.36,$27.84,12.64,$125.14
 RES,RPC Inc.,0.000,1,,0.01,$5.44,$4.78,13.81,$8.00
 FTRE,Fortrea Holdings Inc,0.000,1,,0.01,$22.07,$8.55,158.13,$26.16
 WEAT,Teucrium Wheat Fund,0.000,1,,0.02,$21.22,$19.78,7.28,$28.41
+QQQM,Invesco Nasdaq 100 ETF,0.000,1,,0.02,$269.52,$228.24,18.09,$314.12
 STC,Stewart Information Services,0.000,1,,0.01,$45.52,$41.18,10.54,$75.27
 HLLY,Holley Inc,0.000,1,,0.00,$2.52,$2.05,22.93,$4.48
+VOT,Vanguard Mid Cap Growth ETF,0.000,1,,0.00,$290.61,$247.58,17.38,$314.73
 DJD,Invesco Dow Jones Industrial,0.000,1,,0.00,$68.16,$55.21,23.46,$70.20
 ITRI,Itron Inc.,0.000,1,,0.02,$104.37,$77.77,34.20,$108.20
-ORA,Ormat Technologies Inc.,0.000,1,,0.01,$92.32,$80.23,15.07,$146.03
-CDP,Copt Defense Properties,0.000,1,,0.04,$31.33,$26.29,19.17,$38.54
-STM,Stmicroelectronics Nv Ny Shs,0.000,1,,0.01,$42.53,$25.34,67.84,$81.19
+AQN,Algonquin Power & Utilities,0.000,1,,0.00,$5.87,$4.89,20.04,$6.86
+TGTX,TG Therapeutics Inc.,0.000,1,,0.02,$70.48,$26.76,163.38,$71.71
 PXED,Phoenix Education Partners I,0.000,1,,0.02,$19.97,$16.35,22.14,$30.89
-VIAV,Viavi Solutions Inc.,0.000,1,,0.01,$30.95,$16.91,83.03,$60.43
-INGM,Ingram Micro Holding Corp,0.000,1,,0.00,$27.06,$19.73,37.15,$31.48
-NVGS,Navigator Gas Plc,0.000,1,,0.04,$19.16,$19.15,0.05,$21.01
-ONEW,Onewater Marine Inc Cl A,0.000,1,,0.01,$8.53,$8.02,6.36,$15.25
-VMD,Viemed Healthcare Inc.,0.000,1,,0.01,$9.53,$6.69,42.45,$12.61
-REAL,RealReal Inc.,0.000,1,,0.01,$11.83,$8.05,46.96,$17.39
 ADSK,Autodesk Inc.,0.000,1,,0.00,$241.85,$185.50,30.38,$309.22
+PGY,Pagaya Technologies Ltd A,0.000,1,,0.00,$14.95,$10.40,43.75,$26.80
+NVGS,Navigator Gas Plc,0.000,1,,0.04,$19.16,$19.15,0.05,$21.01
 PLPC,Preformed Line Products,0.000,1,,0.03,$278.66,$204.55,36.23,$504.43
-CRUS,Cirrus Logic Inc.,0.000,1,,0.00,$111.99,$105.10,6.56,$180.42
-IESC,IES Holdings Inc.,0.000,1,,0.01,$193.52,$142.66,35.65,$408.26
+STM,Stmicroelectronics Nv Ny Shs,0.000,1,,0.01,$42.53,$25.34,67.84,$81.19
+ONEW,Onewater Marine Inc Cl A,0.000,1,,0.01,$8.53,$8.02,6.36,$15.25
+VIAV,Viavi Solutions Inc.,0.000,1,,0.01,$30.95,$16.91,83.03,$60.43
 FMC,FMC Corp.,0.000,1,,0.04,$4.10,$3.89,5.40,$18.00
 ADEA,Adeia Inc,0.000,1,,0.02,$15.62,$12.20,28.03,$34.08
 AADX,Applied Aerospace & Defense,0.000,1,,0.02,$8.18,$6.05,35.21,$24.24
 BDC,Belden Inc.,0.000,1,,0.03,$112.17,$91.02,23.24,$159.78
+CRUS,Cirrus Logic Inc.,0.000,1,,0.00,$111.99,$105.10,6.56,$180.42
+IESC,IES Holdings Inc.,0.000,1,,0.01,$193.52,$142.66,35.65,$408.26
 IFS,Intercorp Financial Services,0.000,1,,0.00,$48.74,$37.95,28.43,$61.38
 CDE,Coeur Mining Inc.,0.000,1,,0.01,$13.38,$10.37,29.03,$27.70
 DIN,Dine Brands Global Inc.,0.000,1,,0.02,$38.27,$24.14,58.53,$39.65
-CMS,CMS Energy,0.000,1,,0.00,$71.28,$61.78,15.38,$78.46
 KMB,Kimberly-Clark,0.000,1,,0.01,$109.77,$89.03,23.30,$114.09
 SECZ,Securitize Corp,0.000,1,,0.02,$5.69,$5.14,10.70,$17.01
 EVR,Evercore Inc.,0.000,1,,0.00,$297.68,$244.71,21.65,$384.35
-NWS,News Corp. CL B,0.000,1,,0.00,$29.43,$25.32,16.23,$35.65
 RPM,RPM International Inc.,0.000,1,,0.00,$108.81,$91.43,19.01,$119.83
 FVR,Frontview Reit Inc,0.000,1,,0.02,$18.56,$14.03,32.29,$22.01
 GDX,VanEck Vectors Gold Miners ETF,0.000,1,,0.03,$82.86,$67.93,21.98,$117.18
 STRW,Strawberry Fields Reit Inc,0.000,1,,0.01,$12.38,$11.36,8.98,$14.57
 HOS,Hornbeck Offshores Services,0.000,1,,0.01,$5.66,$4.87,16.22,$11.13
+CMS,CMS Energy,0.000,1,,0.00,$71.28,$61.78,15.38,$78.46
 KSS,Kohl's Corp.,0.000,1,,0.01,$26.76,$11.22,138.50,$28.78
-PGY,Pagaya Technologies Ltd A,0.000,1,,0.00,$14.95,$10.40,43.75,$26.80
+NWS,News Corp. CL B,0.000,1,,0.00,$29.43,$25.32,16.23,$35.65
+CDP,Copt Defense Properties,0.000,1,,0.04,$31.33,$26.29,19.17,$38.54
+INGM,Ingram Micro Holding Corp,0.000,1,,0.00,$27.06,$19.73,37.15,$31.48
+VMD,Viemed Healthcare Inc.,0.000,1,,0.01,$9.53,$6.69,42.45,$12.61
+REAL,RealReal Inc.,0.000,1,,0.01,$11.83,$8.05,46.96,$17.39
+MFC,Manulife Financial Corp.,0.000,1,,0.01,$42.14,$31.76,32.68,$45.82
 UFCS,United Fire Group Inc.,0.000,1,,0.00,$48.80,$32.95,48.10,$57.96
-STNE,StoneCo Ltd.,0.000,1,,0.01,$7.25,$6.99,3.72,$15.03
-OMER,Omeros Corp.,0.000,1,,0.01,$14.91,$6.70,122.54,$21.24
-BOH,Bank of Hawaii Corp.,0.000,1,,0.00,$63.47,$63.00,0.75,$84.64
-VIRT,Virtu Financial Inc.,0.000,1,,0.00,$60.98,$30.98,96.84,$68.23
-NTGR,NETGEAR Inc.,0.000,1,,0.03,$20.89,$17.24,21.17,$27.98
-PACK,Ranpak Holdings Corp. CL A,0.000,1,,0.01,$3.17,$2.66,19.17,$7.81
-HST,Host Hotels & Resorts,0.000,1,,0.00,$25.80,$15.79,63.39,$26.19
-VSH,Vishay Intertechnology,0.000,1,,0.02,$24.68,$14.22,73.56,$68.99
-AMC,AMC Entertainment Hldgs Inc.,0.000,1,,0.00,$3.29,$0.93,253.76,$3.77
-TVTX,Travere Therapeutics Inc.,0.000,1,,0.03,$56.92,$22.59,151.97,$68.73
 NATL,NCR Atleos Corp.,0.000,1,,0.03,$49.86,$35.94,38.73,$50.11
-ITB,Ishares U.S. Home Constructi,0.000,1,,0.03,$95.31,$82.08,16.12,$113.89
+OMER,Omeros Corp.,0.000,1,,0.01,$14.91,$6.70,122.54,$21.24
+PRGO,Perrigo Co.,0.000,1,,0.03,$16.67,$8.65,92.72,$16.90
+BOH,Bank of Hawaii Corp.,0.000,1,,0.00,$63.47,$63.00,0.75,$84.64
 UVV,Universal Corp.,0.000,1,,0.04,$36.26,$31.33,15.74,$56.41
+NTGR,NETGEAR Inc.,0.000,1,,0.03,$20.89,$17.24,21.17,$27.98
 PTGX,Protagonist Therapeutics Inc.,0.000,1,,0.03,$146.22,$77.00,89.90,$160.81
-ETSY,Etsy Inc.,0.000,1,,0.00,$80.78,$44.00,83.59,$97.85
-MX,MagnaChip Semiconductor Corp.,0.000,1,,0.01,$2.38,$1.92,23.96,$9.86
+PACK,Ranpak Holdings Corp. CL A,0.000,1,,0.01,$3.17,$2.66,19.17,$7.81
+STNE,StoneCo Ltd.,0.000,1,,0.01,$7.25,$6.99,3.72,$15.03
 AIN,Albany International,0.000,1,,0.03,$68.73,$47.78,43.85,$76.61
+VIRT,Virtu Financial Inc.,0.000,1,,0.00,$60.98,$30.98,96.84,$68.23
 ARMK,Aramark,0.000,1,,0.00,$60.51,$35.69,69.54,$62.38
 AFYA,Afya Ltd,0.000,1,,0.00,$10.99,$9.47,16.05,$16.16
+ITB,Ishares U.S. Home Constructi,0.000,1,,0.03,$95.31,$82.08,16.12,$113.89
 BHE,Benchmark Electronics,0.000,1,,0.02,$59.88,$42.38,41.29,$100.21
 JOYY,JOYY Inc.,0.000,1,,0.00,$78.72,$52.00,51.38,$85.15
+ETSY,Etsy Inc.,0.000,1,,0.00,$80.78,$44.00,83.59,$97.85
+MX,MagnaChip Semiconductor Corp.,0.000,1,,0.01,$2.38,$1.92,23.96,$9.86
 CNS,Cohen & Steers Inc.,0.000,1,,0.00,$69.18,$56.28,22.92,$85.77
 GENI,Genius Sports Ltd,0.000,1,,0.04,$5.72,$3.83,49.35,$11.47
-EMXC,Ishares Msci Emr Mrk Ex Chna,0.000,1,,0.02,$87.29,$68.55,27.34,$107.12
 EVER,EverQuote Inc. CL A,0.000,1,,0.01,$28.81,$13.88,107.56,$31.20
-REI,Ring Energy Inc.,0.000,1,,0.00,$0.99,$0.83,19.28,$2.00
 EPRT,Essential Ppyts Realty Trust,0.000,1,,0.00,$28.72,$24.62,16.65,$33.61
 STNG,Scorpio Tankers Inc.,0.000,1,,0.03,$78.02,$47.65,63.74,$94.74
 FTAI,FTAI Aviation Ltd.,0.000,1,,0.00,$179.14,$146.11,22.61,$320.89
 MORT,Vaneck Mortgage Reit Income,0.000,1,,0.00,$7.18,$6.80,5.59,$10.20
+EMXC,Ishares Msci Emr Mrk Ex Chna,0.000,1,,0.02,$87.29,$68.55,27.34,$107.12
 JBHT,J.B. Hunt Transport Services Inc.,0.000,1,,0.00,$237.04,$184.74,28.31,$298.64
 WSBF,Waterstone Financial Inc.,0.000,1,,0.03,$17.48,$15.45,13.14,$21.47
-MFC,Manulife Financial Corp.,0.000,1,,0.01,$42.14,$31.76,32.68,$45.82
 TSHA,Taysha Gene Therapies Inc,0.000,1,,0.03,$4.23,$3.46,22.25,$7.30
 KLIC,Kulicke & Soffa Ind.,0.000,1,,0.00,$60.39,$44.37,36.11,$135.45
-PRGO,Perrigo Co.,0.000,1,,0.03,$16.67,$8.65,92.72,$16.90
+REI,Ring Energy Inc.,0.000,1,,0.00,$0.99,$0.83,19.28,$2.00
+HST,Host Hotels & Resorts,0.000,1,,0.00,$25.80,$15.79,63.39,$26.19
+VXUS,Vanguard Total Intl Stock,0.000,1,,0.01,$80.53,$73.06,10.22,$88.46
+VSH,Vishay Intertechnology,0.000,1,,0.02,$24.68,$14.22,73.56,$68.99
+AMC,AMC Entertainment Hldgs Inc.,0.000,1,,0.00,$3.29,$0.93,253.76,$3.77
