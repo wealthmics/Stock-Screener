@@ -322,6 +322,8 @@ The build reads ratios, scores, returns, prices and averages from this file. Sec
 
 The build scrapes dataroma.com with a headless Chrome browser, page by page (up to 15 pages, 3 tries per page, stopping at the first empty page). A scrape returning fewer than 100 holdings counts as failed.
 
+That combined list says how many managers hold a stock, not who. The build therefore also opens every manager's own page (83 on 23 December 2026) and reads each position, its share of that manager's portfolio and the latest reported activity into `data/dataroma_holders.json`. Every name is the text extracted from Dataroma, unedited; none is written in the code. If a manager's page cannot be read, that manager's previous extraction is kept until the next run. The build log says how many holdings agree with the count Dataroma shows.
+
 - When it scrapes: on every run, unless a Dataroma file dated today already exists (setting `SCRAPE_DATAROMA = 'auto'`, `DATAROMA_MAX_AGE_DAYS = 0`).
 - File name: `dataroma_portfolio_YYYY-MM-DD.csv`, dated the day of the scrape. That date is the superinvestor date shown everywhere.
 - Only one file kept: after choosing the newest Dataroma file, the build deletes every other Dataroma file in the data folder (`KEEP_ONLY_LATEST_DATAROMA = True`). The workflow commits the deletion.
@@ -403,6 +405,7 @@ About 800 companies sit in TradingView's Miscellaneous or Government sectors, wh
 | Listed in the US | Keeps companies whose country of registration is the United States. |
 | Listed outside the US | Keeps every other company. Untick both and nothing shows. |
 | Only companies superinvestors hold | Keeps only companies matched to a Dataroma holding (marked with a gold star in the table). |
+| Held by | Keeps only the companies one chosen superinvestor holds, among those that pass the rules. |
 | Search | Keeps companies whose name or ticker contains the text typed. |
 
 The numbers beside the market ticks count the companies in the ticked sectors, before any rule is applied.
@@ -683,6 +686,7 @@ Everything updates the moment a tick, value or slider changes, and every export 
 | Column | Shows |
 | --- | --- |
 | Company | Ticker (a link to the deep analysis page, sent with the ISIN and currency when known), company name, and a gold star when superinvestors hold it. Stays in place when scrolling sideways. |
+| Superinvestors holding | How many hold it and who. Click for the full list with each one's portfolio weight and latest activity. Share classes of one company are combined, and a manager in two classes counts once. |
 | Sector, Country | GICS sector and country of registration |
 | Market cap | In US dollars: $5.2tn, $668bn, $814m |
 | P/E, Fwd P/E, Int. cover | Multiples, for example 27.4x |
@@ -845,7 +849,7 @@ Shown for revenue, net income and share count, and per share (revenue per share,
 | Returns | TradingView year to date, 6 month, 1 year and 5 year returns, and 5 years annualised. The last year is called well ahead of or behind the 5 year pace when the gap exceeds 10 points. |
 | Trend | Price against the 50 and 200 day averages and the 14 day RSI (TradingView). RSI above 70 reads stretched, below 30 washed out. |
 | The analyst view | Yahoo's consensus, mean, low and high target, and the change to the mean target from Yahoo's own price. Fewer than 4 analysts, or a high to low target spread above half the price, is called out. |
-| Superinvestor ownership | How many Dataroma-tracked managers hold it, and whether it cleared the screen. |
+| Superinvestor ownership | How many Dataroma-tracked managers hold it, who they are, the share of each portfolio, the latest activity, and whether it cleared the screen. |
 | Positioning | Institutional ownership (above 80%: fresh demand must come from outside that base; 40% to 80%: normal; below 40%: lightly held) and short interest (high above 8% of float, low below 3%). |
 | Largest holders, Recent coverage | Yahoo's top institutional holders and latest news. |
 

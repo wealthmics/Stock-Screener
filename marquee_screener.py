@@ -147,6 +147,13 @@ SCREEN_UNIVERSE = 'all'    # 'all' = full universe, 'marquee' = superinvestor ho
 SCRAPE_DATAROMA = 'auto'
 DATAROMA_MAX_AGE_DAYS = 0     # 0 = refresh on every run that does not already have today's file
 DATAROMA_PAGES = 15
+# Who holds each stock. Dataroma's combined list only says how many managers hold a stock, so
+# the build also opens each manager's own page and reads what that manager holds. Every
+# manager name is the text extracted from Dataroma, unedited; no name is written in this
+# script. The result is kept in DATA_DIR under the name below. If a manager's page cannot be
+# read, that manager's previous extraction is kept until the next run.
+SCRAPE_HOLDERS = True
+HOLDERS_FILE = 'dataroma_holders.json'
 # Keep only the newest Dataroma file in DATA_DIR. Every older dataroma_portfolio_*.csv, and any
 # other CSV recognised as a Dataroma export, is deleted once the newest one is chosen, so the
 # folder never fills up. The workflow commits the deletion along with everything else.
@@ -1423,7 +1430,7 @@ def canonical_columns():
     cols |= {src for src, _ in HTML_COLS}
     for _, _, items in metric_groups(''):
         cols |= {src for _, src, _ in items}
-    derived = {'ISIN', 'GICS Sector', 'Marquee Flag', 'Marquee Wt %', 'Investors Holding'}
+    derived = {'ISIN', 'GICS Sector', 'Marquee Flag', 'Marquee Wt %', 'Investors Holding', 'Holders'}
     return sorted(c for c in cols if c not in derived and not c.startswith('__'))
 
 
@@ -1649,8 +1656,8 @@ def prune_old_marquee(data_dir, keep):
               f'{os.path.basename(keep)}')
 
 
-def scrape_dataroma(data_dir):
-    """Pull the superinvestor aggregate holdings off dataroma.com into a CSV.
+def _chrome():
+    """A headless Chrome for the Dataroma pages.
 
     Selenium is imported here rather than at the top of the file so the script still runs
     for anyone who only has the CSV exports and never scrapes.
@@ -1658,15 +1665,11 @@ def scrape_dataroma(data_dir):
     try:
         from selenium import webdriver
         from selenium.webdriver.chrome.options import Options
-        from selenium.webdriver.common.by import By
-        from selenium.webdriver.support import expected_conditions as EC
-        from selenium.webdriver.support.ui import WebDriverWait
     except ImportError:
         sys.exit('\n[ERROR] Selenium is not installed, so Dataroma cannot be scraped.\n'
                  '        Fix: pip install selenium     (Chrome must also be installed)\n'
                  "        Or set SCRAPE_DATAROMA = 'never' and put the CSV in DATA_DIR "
                  'by hand.\n')
-
     options = Options()
     options.add_argument('--headless=new')
     options.add_argument('--disable-gpu')
@@ -1677,12 +1680,149 @@ def scrape_dataroma(data_dir):
         'profile.managed_default_content_settings.images': 2,
         'profile.default_content_setting_values.notifications': 2,
     })
+    return webdriver.Chrome(options=options)
+
+
+# Read in the page itself: one call per page instead of one per table cell.
+MANAGERS_JS = """
+return [...document.querySelectorAll('#grid a')]
+  .map(a => [(a.getAttribute('href') || '').match(/holdings\\.php\\?m=([^&]+)/), a.textContent.trim()])
+  .filter(x => x[0] && x[1]).map(x => [x[0][1], x[1]]);
+"""
+HOLDINGS_JS = """
+const t = e => e ? e.textContent.replace(/\\s+/g, ' ').trim() : '';
+const p = t(document.getElementById('p2'));
+return {
+  period: (p.match(/Period: ?(Q\\d \\d{4})/) || [])[1] || '',
+  stated: parseInt((p.match(/No\\. of stocks: ?([\\d,]+)/) || ['', '0'])[1].replace(/,/g, ''), 10),
+  rows: [...document.querySelectorAll('#grid tr')].map(r => [...r.children].map(t))
+    .filter(c => c.length > 8 && c[1].includes(' - '))
+    .map(c => [c[1].split(' - ')[0].trim(), c[2], c[3]])
+};
+"""
+
+
+def load_holders(data_dir):
+    """The last extraction, or an empty one."""
+    try:
+        with open(os.path.join(data_dir, HOLDERS_FILE), encoding='utf-8') as fh:
+            got = json.load(fh)
+        return got if isinstance(got.get('managers'), dict) else {'as_of': '', 'managers': {}}
+    except (OSError, ValueError):
+        return {'as_of': '', 'managers': {}}
+
+
+def scrape_holders(data_dir):
+    """Read every manager's own Dataroma page: which stocks, what share of the portfolio and
+    the latest reported change. Never stops the build; on failure the old file stays."""
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import WebDriverWait
+    base = 'https://www.dataroma.com/m/'
+    old = load_holders(data_dir)['managers']
+    today = datetime.date.today().isoformat()
+    out, kept, missing = {}, 0, 0
+    driver = _chrome()
+    try:
+        wait = WebDriverWait(driver, 20)
+
+        def read(url, js):
+            for attempt in (1, 2, 3):
+                try:
+                    driver.get(url)
+                    wait.until(EC.presence_of_element_located((By.ID, 'grid')))
+                    got = driver.execute_script(js)
+                    if got:
+                        return got
+                except Exception:
+                    pass
+                time.sleep(attempt)
+            return None
+
+        managers = read(base + 'managers.php', MANAGERS_JS) or []
+        if len(managers) < 20:
+            print(f'      [WARN] only {len(managers)} managers found, holder names left as they were')
+            return
+        for code, name in managers:
+            holdings, period, stated, page = {}, '', 0, 1
+            while page <= 20:                    # 200 stocks a page, so long lists run on
+                got = read(f'{base}holdings.php?m={code}' + (f'&L={page}' if page > 1 else ''),
+                           HOLDINGS_JS)
+                if not got or not got['rows']:
+                    break
+                period, stated = got['period'] or period, got['stated'] or stated
+                before = len(holdings)
+                for sym, pct, act in got['rows']:
+                    holdings[sym] = [_pct(pct), act]
+                if len(holdings) >= stated or len(holdings) == before:
+                    break
+                page += 1
+            if holdings and len(holdings) >= stated:
+                out[code] = {'name': name, 'period': period, 'read': today, 'holdings': holdings}
+            elif code in old:
+                out[code] = old[code]
+                kept += 1
+            else:
+                missing += 1
+            time.sleep(0.3)                      # one page at a time, no hammering
+    finally:
+        driver.quit()
+    with open(os.path.join(data_dir, HOLDERS_FILE), 'w', encoding='utf-8') as fh:
+        json.dump({'as_of': today, 'source': 'dataroma.com', 'managers': out}, fh,
+                  ensure_ascii=False, separators=(',', ':'))
+    print(f'      holder names -> {len(out)} of {len(managers)} managers, '
+          f'{sum(len(m["holdings"]) for m in out.values())} positions'
+          + (f', {kept} kept from the previous run' if kept else '')
+          + (f', {missing} could not be read' if missing else ''))
+
+
+def _pct(text):
+    try:
+        return float(str(text).replace('%', '').replace(',', '').strip())
+    except ValueError:
+        return None
+
+
+def holders_by_symbol(data_dir):
+    """{Dataroma ticker: [(manager, % of that manager's portfolio, latest activity)]}"""
+    by = {}
+    for m in load_holders(data_dir)['managers'].values():
+        for sym, (pct, act) in m['holdings'].items():
+            by.setdefault(sym, []).append((m['name'], pct, act))
+    return by
+
+
+def merge_holders(lists):
+    """One company's holders across its share classes. A manager in two classes is one holder
+    with the two weights added."""
+    got = {}
+    for rows in lists:
+        for name, pct, act in rows:
+            old = got.get(name)
+            if old is None:
+                got[name] = (name, pct, act)
+            else:
+                both = [x for x in (old[1], pct) if x is not None]
+                acts = [x for x in dict.fromkeys((old[2], act)) if x]
+                got[name] = (name, round(sum(both), 2) if both else None, ' / '.join(acts))
+    return sorted(got.values(), key=lambda h: (-(h[1] or 0), h[0]))
+
+
+def holders_text(rows):
+    """'Manager (12.3%); Manager (4.0%)', largest position first."""
+    return '; '.join(n if p is None else f'{n} ({p:g}%)' for n, p, _ in rows)
+
+
+def scrape_dataroma(data_dir):
+    """Pull the superinvestor aggregate holdings off dataroma.com into a CSV."""
+    driver = _chrome()
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import WebDriverWait
 
     url = 'https://www.dataroma.com/m/g/portfolio.php?L={}'
     headers, rows_out = [], []
-    driver = None
     try:
-        driver = webdriver.Chrome(options=options)
         wait = WebDriverWait(driver, 20)
         for page in range(1, DATAROMA_PAGES + 1):
             got = 0
@@ -1711,8 +1851,7 @@ def scrape_dataroma(data_dir):
                 print('      empty page, stopping early')
                 break
     finally:
-        if driver is not None:
-            driver.quit()
+        driver.quit()
 
     if not headers or len(rows_out) < 100:
         sys.exit(f'\n[ERROR] The Dataroma scrape returned only {len(rows_out)} rows, which '
@@ -1957,6 +2096,8 @@ def write_grid(ws, df, groups, freeze_col=3, start_row=1):
         if src in ('Stock', 'A_Description', 'Description', 'A_Industry', 'Industry',
                    'Data Basis', 'Match Method', 'Reason Not Identified'):
             w = 34
+        if src == 'Held By':
+            w = 60
         ws.column_dimensions[get_column_letter(cidx)].width = w
     ws.sheet_view.showGridLines = False
     return ncols, {src: cidx for cidx, src, _ in fmts}
@@ -2033,6 +2174,7 @@ def sheet_readme(wb, n_matched, n_unid, n_all, screen_counts, stamp):
         ('Contents', [
             ('Marquee Portfolio', f'{n_matched} marquee holdings matched to the universe, financials grouped by discipline.'),
             ('Unidentified in Marquee', f'{n_unid} marquee line items with no company-level financial match, each with a reason.'),
+            ('Holders by Manager', 'Every superinvestor position, one row per manager and stock, with names exactly as extracted from Dataroma.'),
             ('Sector Summary', 'Live formula roll-up of the Marquee Portfolio sheet by TradingView sector.'),
             ('All Stocks', f'{n_all} companies - the full source universe, flagged for marquee ownership.'),
             ('Screen Settings', 'The exact threshold set applied to each GICS sector, with overrides flagged.'),
@@ -2041,7 +2183,7 @@ def sheet_readme(wb, n_matched, n_unid, n_all, screen_counts, stamp):
         ]),
         ('Column groups', [
             ('Identification', 'Ticker, company, sector, industry, country and how the record was matched.'),
-            ('Superinvestor Ownership', 'Aggregate portfolio weight, number of investors holding, largest single weight, average hold price and 52-week context.'),
+            ('Superinvestor Ownership', 'Aggregate portfolio weight, number of investors holding, who they are and the weight in each portfolio, largest single weight, average hold price and 52-week context.'),
             ('Size', 'Market capitalisation and its reporting currency.'),
             ('Valuation', 'P/E trailing twelve months and forward P/E.'),
             ('Return Ratios', 'ROIC, ROCE, ROA and ROE, ' + period_words(
@@ -2108,6 +2250,7 @@ def sheet_marquee(wb, matched):
         ('Data Basis', 'Data Basis', TXT)]),
         ('Superinvestor Ownership', '2E5C8A', [
             ('Portfolio Wt %', 'Portfolio %', PCT), ('No. of Investors', 'Ownership Count', BIG),
+            ('Held By', 'Held By', TXT),
             ('Max Single Wt %', 'Max %', PCT), ('Avg Hold Price', 'Hold Price', USD),
             ('Current Price (US line)', 'Current Price', USD),
             ('52W Low', '52W Low', USD), ('52W High', '52W High', USD),
@@ -2124,12 +2267,29 @@ def sheet_unidentified(wb, unid):
               ('Superinvestor Ownership', '2E5C8A', [
                   ('Portfolio Wt %', 'Portfolio %', PCT),
                   ('No. of Investors', 'Ownership Count', BIG),
+                  ('Held By', 'Held By', TXT),
                   ('Max Single Wt %', 'Max %', PCT), ('Avg Hold Price', 'Hold Price', USD),
                   ('Current Price', 'Current Price', USD), ('52W Low', '52W Low', USD),
                   ('52W High', '52W High', USD), ('% Above 52W Low', '% Above 52W Low', PCT)]),
               ('Diagnosis', '7A1F3D', [('Reason Not Identified', 'Reason Not Identified', TXT)])]
     ws = wb.create_sheet('Unidentified in Marquee')
     write_grid(ws, unid, groups)
+
+
+def sheet_holders(wb, merged):
+    """One row per manager and stock, so the list can be filtered either way."""
+    rows = [{'Manager': n, 'Symbol': r['Symbol'], 'Stock': r['Stock'],
+             'Matched Symbol': r['Matched Symbol'], 'pct': p, 'act': act}
+            for _, r in merged.iterrows() for n, p, act in r['Holders']]
+    if not rows:
+        return
+    df = pd.DataFrame(rows).sort_values(['Manager', 'pct'], ascending=[True, False])
+    ws = wb.create_sheet('Holders by Manager')
+    write_grid(ws, df, [('Superinvestor positions, as extracted from Dataroma', NAVY, [
+        ('Manager', 'Manager', TXT), ('Ticker', 'Symbol', TXT), ('Company', 'Stock', TXT),
+        ('Matched Ticker', 'Matched Symbol', TXT), ("% of Manager's Portfolio", 'pct', PCT),
+        ('Latest Activity', 'act', TXT)])], freeze_col=2)
+    ws.column_dimensions['A'].width = 48
 
 
 def sheet_sector_summary(wb, matched, pos):
@@ -2208,6 +2368,18 @@ def sheet_all_stocks(wb, a, matched):
     a2 = a.drop(columns=[c for c in a.columns if c.startswith('_')]).copy()
     a2['Marquee Flag'] = ['Marquee holding' if (s, d) in keys else ''
                           for s, d in zip(a['Symbol'], a['Description'])]
+    # ownership, joined on ticker and company together because a ticker alone can belong to
+    # another company in another country. Share classes of one company are combined.
+    own = {}
+    for key, g in matched.groupby(['Matched Symbol', 'A_Description']):
+        names = merge_holders(g['Holders'])
+        own[key] = {'Holders': names, 'Held By': holders_text(names) or None,
+                    'Marquee Wt %': round(float(g['Portfolio %'].sum()), 4),
+                    'Investors Holding': max(int(g['Ownership Count'].max()), len(names)),
+                    'Marquee Max %': max([float(g['Max %'].max())] + [p or 0 for _, p, _ in names])}
+    pairs = list(zip(a2['Symbol'], a2['Description']))
+    for col in ('Marquee Wt %', 'Investors Holding', 'Marquee Max %', 'Held By', 'Holders'):
+        a2[col] = [own.get(k, {}).get(col) for k in pairs]
     a2['GICS Sector'] = assign_gics(a2)
     a2 = a2.sort_values('Market capitalization', ascending=False).reset_index(drop=True)
     groups = [('Identification', NAVY, [
@@ -2215,7 +2387,7 @@ def sheet_all_stocks(wb, a, matched):
         ('Sector', 'Sector', TXT), ('GICS Sector', 'GICS Sector', TXT),
         ('Industry', 'Industry', TXT),
         ('Country', 'Country or region of registration', TXT),
-        ('Marquee Flag', 'Marquee Flag', TXT)])] + metric_groups('')
+        ('Marquee Flag', 'Marquee Flag', TXT), ('Held By', 'Held By', TXT)])] + metric_groups('')
     ws = wb.create_sheet('All Stocks')
     _, pos = write_grid(ws, a2, groups)
     fill_cagr(ws, pos, 'Performance %, 5 years', range(3, 3 + len(a2)))
@@ -2298,6 +2470,7 @@ def sheet_sector_screen(wb, gics, passed, rule_text, universe_label, stamp):
         ('Country', 'Country or region of registration', TXT),
         ('Marquee Flag', 'Marquee Flag', TXT),
         ('Investors Holding', 'Investors Holding', BIG),
+        ('Held By', 'Held By', TXT),
         ('Marquee Wt %', 'Marquee Wt %', PCT)])] + metric_groups('')
     if gics == ALL_LABEL:      # the combined sheet needs the sector on every row
         groups[0][2].insert(2, ('GICS Sector', 'GICS Sector', TXT))
@@ -2584,6 +2757,9 @@ def write_deep_feed(all_rows, screened_symbols, out_dir, publish_dir, stamp):
         entry['marquee'] = bool(r.get('Marquee Flag') == 'Marquee holding')
         entry['marquee_weight_pct'] = _clean_number(r.get('Marquee Wt %'))
         entry['marquee_investors'] = _clean_number(r.get('Investors Holding'))
+        entry['marquee_max_pct'] = _clean_number(r.get('Marquee Max %'))
+        entry['marquee_holders'] = [{'name': n, 'pct': p, 'activity': act}
+                                    for n, p, act in (r.get('Holders') or [])]
         entry['screened'] = bool(r['Symbol'] in screened_symbols)
         # Keyed by ISIN where one is known. A name with no ISIN anywhere still goes in,
         # under a TV: key built from its ticker and currency, so the deep app always has
@@ -2601,7 +2777,7 @@ def write_deep_feed(all_rows, screened_symbols, out_dir, publish_dir, stamp):
             'built': stamp['built'], 'source': 'TradingView screener export',
             'periods': DEEP_FEED_PERIODS, 'count': len(stocks), 'stocks': stocks}
     for folder in folders:
-        with open(os.path.join(folder, 'stocks.json'), 'w') as fh:
+        with open(os.path.join(folder, 'stocks.json'), 'w', encoding='utf-8') as fh:
             json.dump(feed, fh, separators=(',', ':'))
     size = os.path.getsize(os.path.join(out_dir, 'stocks.json')) / 1024
     n_isin = sum(1 for k in stocks if not k.startswith('TV:'))
@@ -2629,7 +2805,7 @@ HTML_COLS = [('Symbol', 'sym'), ('Description', 'name'), ('GICS Sector', 'gics')
              ('Performance %, Year to date', 'ytd'),
              ('Performance %, 1 year', 'y1'), ('Performance %, 5 years', 'y5'),
              ('Price', 'px'), ('Price - Currency', 'ccy'),
-             ('Industry', 'ind'), ('Investors Holding', 'inv'),
+             ('Industry', 'ind'), ('Investors Holding', 'inv'), ('Holders', 'hb'),
              ('Exponential moving average, 50, 1 day', 'e50'),
              ('Exponential moving average, 200, 1 day', 'e200'),
              ('Relative strength index, 14, 1 day', 'rsi'),
@@ -2656,6 +2832,9 @@ def build_html(a2, out_path, stamp, split=False):
     # optional momentum columns that this export does not carry are left out of the page
     cols = [(src, k) for src, k in HTML_COLS
             if not (src in OPTIONAL_COLS and pd.to_numeric(a2.get(src), errors='coerce').notna().sum() == 0)]
+    # manager names repeat too, so each row carries positions in one list of names
+    managers = sorted({h[0] for hs in a2['Holders'] if isinstance(hs, list) for h in hs})
+    mgr_pos = {name: i for i, name in enumerate(managers)}
     rows = []
     for _, r in a2.iterrows():
         rec = []
@@ -2665,6 +2844,8 @@ def build_html(a2, out_path, stamp, split=False):
                 v = None if pd.isna(v) else list(SECTOR_MAP).index(v)
             elif src == 'Industry':
                 v = None if pd.isna(v) else ind_pos.get(str(v).strip())
+            elif src == 'Holders':
+                v = [[mgr_pos[n], p, act] for n, p, act in v] if isinstance(v, list) and v else None
             elif src == 'Marquee Flag':
                 v = 1 if v == 'Marquee holding' else 0
             elif isinstance(v, float):
@@ -2682,6 +2863,7 @@ def build_html(a2, out_path, stamp, split=False):
         'rows': rows,
         'sectors': list(SECTOR_MAP.keys()),
         'industries': industries,
+        'managers': managers,
         'dropdown': [ALL_LABEL] + list(SECTOR_MAP.keys()),
         'allLabel': ALL_LABEL,
         'defaults': DEFAULT_FILTERS,
@@ -2915,9 +3097,15 @@ td.na{color:#8a96ad}
 .pager .gap{padding:5px 2px;color:var(--navy-2)}
 .note{font-size:12px;color:var(--navy-2);padding:0 2px;line-height:1.55;margin:0}
 /* rules by sector */
-dialog#mx{border:0;border-radius:10px;padding:20px 22px;max-width:min(1200px,94vw);width:100%;
+dialog#mx,dialog#hd{border:0;border-radius:10px;padding:20px 22px;max-width:min(1200px,94vw);width:100%;
  box-shadow:0 20px 60px rgba(23,43,77,.35)}
-dialog#mx::backdrop{background:rgba(23,43,77,.45)}
+dialog#hd{max-width:min(760px,94vw)}
+#hd td,#hd th{text-align:left;color:#000;white-space:normal;cursor:default}
+#hd td.num,#hd th.num{text-align:right;white-space:nowrap}
+.hb{background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.hb b{color:var(--navy)}
+.hb:hover{text-decoration:underline;text-underline-offset:3px}
+dialog#mx::backdrop,dialog#hd::backdrop{background:rgba(23,43,77,.45)}
 .mx-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .mx-head h2{margin:0;color:var(--navy);font-size:18px}
 .mx-wrap{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:8px}
@@ -2966,6 +3154,8 @@ dialog#mx::backdrop{background:rgba(23,43,77,.45)}
    <label class="tick"><input class="box" type="checkbox" id="m-non" checked><span class="t">Listed outside the US</span><span class="c num" id="c-non"></span></label>
    <div class="sep"></div>
    <label class="tick"><input class="box" type="checkbox" id="m-mq"><span class="t">Only companies superinvestors hold</span><span class="c num" id="c-mq"></span></label>
+   <select class="search" id="m-mgr" aria-label="Held by one superinvestor"></select>
+   <p class="hint" id="mgr-hint" hidden>Shows only the stocks of theirs that also pass your rules.</p>
    <input class="search" type="search" id="q" placeholder="Search by company or ticker" aria-label="Search by company or ticker">
   </div>
  </details>
@@ -3083,6 +3273,11 @@ dialog#mx::backdrop{background:rgba(23,43,77,.45)}
  <p class="hint" id="mx-sub" style="margin:0 0 12px"></p>
  <div class="mx-wrap"><table id="mx-t"></table></div>
 </dialog>
+<dialog id="hd" aria-labelledby="hd-h">
+ <div class="mx-head"><h2 id="hd-h"></h2><button type="button" class="btn ghost" id="hd-close">Close</button></div>
+ <p class="hint" id="hd-sub" style="margin:0 0 12px"></p>
+ <div class="mx-wrap"><table><thead><tr><th scope="col">Superinvestor</th><th scope="col" class="num">% of their portfolio</th><th scope="col">Latest activity</th></tr></thead><tbody id="hd-t"></tbody></table></div>
+</dialog>
 <script>
 let DATA, F, ROWS, SEC; const IX = {};
 const OTHER = -1;                       // rows whose TradingView sector maps to no GICS sector
@@ -3109,7 +3304,7 @@ const CRIT = {
 };
 const GROUPS = ['Valuation','Returns','Margins','Balance sheet','Quality scores','Size'];
 
-const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, q:'', preset:'tuned', per:true, strict:false,
+const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgr:'', q:'', preset:'tuned', per:true, strict:false,
             loosen:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
             momOn:false, early:3, stages:new Set(['early']), sigs:new Set(['trend','fresh','rsi','accel','room','vol']) };
 let cur = [], lastRuleKey = null, IND_LIVE = new Map(), N_EXCL = 0;
@@ -3543,6 +3738,7 @@ function changed(rulesMayMove){
   S.page=1; run(); save();
 }
 function run(){
+  const mgr=S.mgr? DATA.managers.indexOf(S.mgr) : -1;
   const strict=S.strict, q=S.q.trim().toLowerCase(), per=perOn();
   const common = per? null : rulesFor(null);
   const cache={};
@@ -3562,6 +3758,7 @@ function run(){
     if(r[IX.mq]) nMq++;
     if(isUS? !S.us : !S.non) continue;
     if(S.mq && !r[IX.mq]) continue;
+    if(mgr>=0 && !(r[IX.hb]||[]).some(h=>h[0]===mgr)) continue;
     if(q && !((r[IX.sym]||'').toLowerCase().includes(q)||(r[IX.name]||'').toLowerCase().includes(q))) continue;
     if(nm && (DATA.excluded||{})[nm]){ nExcl++; continue; }   // investment funds are not screened
     poolN++;
@@ -3611,6 +3808,7 @@ function run(){
   }
   cur=out; N_EXCL=nExcl;
   $('c-us').textContent=nf0.format(nUS); $('c-non').textContent=nf0.format(nNon); $('c-mq').textContent=nf0.format(nMq);
+  $('mgr-hint').hidden=!S.mgr;
   syncSectors(); syncCriteria(fails, poolN); syncMomentum(stageCt); summary(); renderTable();
 }
 
@@ -3636,7 +3834,7 @@ function summary(){
   const off=DATA.filters.filter(f=>!S.on[f.key]).length;
   const line=bits.join(', ')+'.'+(S.strict? ' Companies missing any screened figure are excluded.' : '');
   $('rule-line').textContent=line;
-  $('sv-mkt').textContent=(S.us&&S.non? 'US and outside' : S.us? 'US only' : S.non? 'Outside US only' : 'None')+(S.mq?', held':'');
+  $('sv-mkt').textContent=(S.us&&S.non? 'US and outside' : S.us? 'US only' : S.non? 'Outside US only' : 'None')+(S.mgr? ', one investor' : S.mq?', held':'');
   $('sv-rules').textContent=(S.preset==='tuned'?'Tuned':'Same for all')+(S.loosen? (S.loosen>0?', looser ':', stricter ')+Math.abs(S.loosen)+' pts' : '');
   // both sets start at a median, so the slider reads as "beat X% of the sector / market"
   const beat=50-S.loosen, grp=S.preset==='tuned'? 'its own sector' : 'the whole market';
@@ -3658,6 +3856,7 @@ function summary(){
 // ---------------------------------------------------------------- table
 const COLS = [
   {k:'co',   h:'Company', cls:'co', sort:r=>(r[IX.name]||'').toLowerCase()},
+  {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
   {k:'gics', h:'Sector', cls:'l', sort:r=>SEC[r[IX.gics]]||'zz', fmt:r=>esc(SEC[r[IX.gics]]||'Unclassified')},
   {k:'indn', h:'Industry', cls:'l', sort:r=>indName(r).toLowerCase()||'zz', fmt:r=>esc(indName(r)||'-')},
   {k:'peer', h:'Beats industry / sector', sort:r=>r._vi&&r._vs? (r._vi[0]+r._vs[0])/Math.max(1,r._vi[1]+r._vs[1]) : -1,
@@ -3680,11 +3879,28 @@ const COLS = [
   {k:'px',   h:'Price', fmt:r=>isNum(r[IX.px])? nf2.format(r[IX.px])+' <span class="u">'+esc(r[IX.ccy]||'')+'</span>' : '-',
     sort:r=>r[IX.px]},
 ];
+// who holds it: names are the text extracted from Dataroma, largest position first
+const holders = r => (r[IX.hb]||[]).map(h=>({name:DATA.managers[h[0]], pct:h[1], act:h[2]||''}));
+const holderTxt = r => holders(r).map(h=>h.name+(isNum(h.pct)? ' ('+h.pct+'%)' : '')).join('; ');
+function holderCell(r){
+  if(!r[IX.mq]) return '<span class="na">-</span>';
+  const hs=holders(r), n=Math.max(r[IX.inv]||0, hs.length);
+  if(!hs.length) return '<b>'+nf0.format(n)+'</b>';
+  return '<button type="button" class="hb" data-r="'+ROWS.indexOf(r)+'" title="'+esc(holderTxt(r))+'"><b>'+nf0.format(n)+'</b>&nbsp; '+esc(hs.map(h=>h.name).join('; '))+'</button>';
+}
+function openHolders(r){
+  const hs=holders(r), n=Math.max(r[IX.inv]||0, hs.length);
+  $('hd-h').textContent=(r[IX.sym]||'')+'  '+(r[IX.name]||'');
+  $('hd-sub').textContent='Held by '+nf0.format(n)+' superinvestor'+(n===1?'':'s')+' on Dataroma, '+DATA.stamp.marquee+', largest position first.'
+    +(hs.length<n? ' Names could be read for '+hs.length+' of them.' : '');
+  $('hd-t').innerHTML=hs.map(h=>'<tr><td>'+esc(h.name)+'</td><td class="num">'+(isNum(h.pct)? nf2.format(h.pct)+'%' : '-')+'</td><td>'+esc(h.act||'None reported')+'</td></tr>').join('');
+  $('hd').showModal();
+}
 function cagr(y5){ if(!isNum(y5)||y5<=-100) return null; return (Math.pow(1+y5/100,0.2)-1)*100; }
 const getv = (c,r) => c.get? c.get(r) : r[IX[c.k]];
 function cell(c,r){
   if(c.k==='co'){
-    const sym=r[IX.sym]||'', star=r[IX.mq]? '<span class="star" title="Held by at least one superinvestor">&#9733;</span>':'';
+    const sym=r[IX.sym]||'', star=r[IX.mq]? '<span class="star" title="'+esc(holderTxt(r)||'Held by at least one superinvestor')+'">&#9733;</span>':'';
     let t='<span class="tk">'+esc(sym)+'</span>';
     if(DATA.deepUrl){
       let q='?ticker='+encodeURIComponent(sym);
@@ -3712,7 +3928,7 @@ function renderTable(){
     '<span class="ar">'+(S.sortKey===c.k?(S.sortDir<0?' \u25be':' \u25b4'):'')+'</span></th>').join('');
   th.querySelectorAll('th').forEach(e=>e.onclick=()=>{
     const c=COLS[+e.dataset.i];
-    if(S.sortKey===c.k) S.sortDir=-S.sortDir; else { S.sortKey=c.k; S.sortDir=(c.cls==='l'||c.k==='co')?1:-1; }
+    if(S.sortKey===c.k) S.sortDir=-S.sortDir; else { S.sortKey=c.k; S.sortDir=((c.cls==='l'&&c.k!=='inv')||c.k==='co')?1:-1; }
     S.page=1; renderTable(); save();
   });
   const c=COLS.find(x=>x.k===S.sortKey)||COLS[3];
@@ -3875,7 +4091,7 @@ function exportData(){
   const rows=cur.map(r=>({
     sym:r[IX.sym], name:r[IX.name], sector:SEC[r[IX.gics]]||'Unclassified',
     ind:(DATA.industries||[])[r[IX.ind]]||'', ctry:r[IX.ctry], mq:r[IX.mq]?1:0,
-    inv:r[IX.inv], wt:r[IX.wt], mcap:r[IX.mcap], pe:r[IX.pe], fpe:r[IX.fpe], roe:r[IX.roe],
+    inv:r[IX.mq]? r[IX.inv] : null, holders:holderTxt(r), hs:holders(r), wt:r[IX.wt], mcap:r[IX.mcap], pe:r[IX.pe], fpe:r[IX.fpe], roe:r[IX.roe],
     roa:r[IX.roa], roic:r[IX.roic], roce:r[IX.roce], gm:r[IX.gm], om:r[IX.om], nm:r[IX.nm],
     fcfm:r[IX.fcfm], cr:r[IX.cr], de:r[IX.de], ic:r[IX.ic], az:r[IX.az], pf:r[IX.pf],
     m1:r[IX.m1], m3:r[IX.m3], m6:r[IX.m6], ytd:r[IX.ytd], y1:r[IX.y1], y5:r[IX.y5], cagr:cagr(r[IX.y5]), px:r[IX.px], ccy:r[IX.ccy],
@@ -3898,7 +4114,7 @@ function exportData(){
     asOf:DATA.stamp.data, marqueeAsOf:DATA.stamp.marquee, sectorOrder:SEC.concat(['Unclassified']),
     sectorsLabel:selectionLabel(),
     region:S.us&&S.non? 'US and non-US' : S.us? 'US listed only' : 'Listed outside the US only',
-    universe:S.mq? 'Superinvestor holdings only' : 'All stocks',
+    universe:S.mgr? 'Held by '+S.mgr : S.mq? 'Superinvestor holdings only' : 'All stocks',
     mode:(S.preset==='tuned'? (S.lens==='both'? 'Tuned, compared with both its industry and its GICS sector: a company must beat both medians on every rule'
         : S.lens==='industry'? 'Tuned, compared with its own industry (small industries lean on their sector)'
         : 'Sector-tuned: every bar is the median of its own sector (Financials 70th, Real Estate and Utilities 55th percentile)')
@@ -3950,13 +4166,13 @@ async function doExport(btn,kind){
 function downloadCsv(){
   const head=['Ticker','Company','Sector','Country','Market cap (USD)','P/E','Fwd P/E','ROE %','ROA %','ROIC %',
     'Op margin %','Net margin %','FCF margin %','Debt/equity','Interest cover','Current ratio','Altman Z','Piotroski',
-    '1 month %','3 months %','6 months %','YTD %','1 year %','5 year a year %','Momentum','Momentum score','Price','Currency','Superinvestor held','ISIN',
+    '1 month %','3 months %','6 months %','YTD %','1 year %','5 year a year %','Momentum','Momentum score','Price','Currency','Superinvestor held','Superinvestors holding','Held by (% of their portfolio)','ISIN',
     'Industry','Rules beaten vs industry','Rules beaten vs GICS sector','Beats both','Why it passed','Closest call','Deep score','Deep opinion','Deep quality','Deep financial strength','Deep valuation','Deep momentum','Lifting the score','Holding it back'];
   const q=v=>{ if(v===null||v===undefined||Number.isNaN(v)) return ''; const s=String(v);
     return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s; };
   const body=cur.map(r=>[r[IX.sym],r[IX.name],SEC[r[IX.gics]]||'Unclassified',r[IX.ctry],r[IX.mcap],r[IX.pe],r[IX.fpe],
     r[IX.roe],r[IX.roa],r[IX.roic],r[IX.om],r[IX.nm],r[IX.fcfm],r[IX.de],r[IX.ic],r[IX.cr],r[IX.az],r[IX.pf],
-    r[IX.m1],r[IX.m3],r[IX.m6],r[IX.ytd],r[IX.y1],cagr(r[IX.y5]),MOM_LABEL[r._stage||momStage(r)],momScore(r),r[IX.px],r[IX.ccy],r[IX.mq]?'Yes':'',r[IX.isin]]
+    r[IX.m1],r[IX.m3],r[IX.m6],r[IX.ytd],r[IX.y1],cagr(r[IX.y5]),MOM_LABEL[r._stage||momStage(r)],momScore(r),r[IX.px],r[IX.ccy],r[IX.mq]?'Yes':'',r[IX.mq]?r[IX.inv]:'',holderTxt(r),r[IX.isin]]
     .concat((()=>{ const pr=passReasons(r), dc=deepCard(r), j=a=>(a||[]).join('; ');
       return [indName(r), r._vi? r._vi[0]+'/'+r._vi[1] : '', r._vs? r._vs[0]+'/'+r._vs[1] : '',
               (r._vi&&r._vs)? ((r._vi[0]===r._vi[1]&&r._vs[0]===r._vs[1])? 'Yes' : 'No') : '', pr.why, pr.close, dc&&dc.s, dc? dc.o : 'Not scored', dc&&dc.q, dc&&dc.f, dc&&dc.v, dc&&dc.m,
@@ -3989,7 +4205,7 @@ function rulesSig(){
   return String(h);
 }
 function save(){
-  try{ localStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, preset:S.preset,
+  try{ localStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgr:S.mgr, preset:S.preset,
     per:S.per, strict:S.strict, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length})); }catch(e){}
 }
@@ -3997,7 +4213,7 @@ function restore(){
   try{
     const o=JSON.parse(localStorage.getItem(STORE)||'null');
     if(!o || o.nsec!==SEC.length) return false;
-    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, preset:o.preset, per:o.per, strict:o.strict,
+    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgr:DATA.managers.includes(o.mgr)? o.mgr : '', preset:o.preset, per:o.per, strict:o.strict,
       loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
     if(o.sig!==rulesSig()){ S.loosen=0; resetRules(); }   // the rules were rebuilt since this was saved
@@ -4005,14 +4221,14 @@ function restore(){
   }catch(e){ return false; }
 }
 function defaults(){
-  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, q:'',
+  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, mgr:'', q:'',
     preset:DATA.mode, per:DATA.perSector, strict:DATA.blankFails, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
     lens:'both', indOff:new Set(), momOn:false, early:3, stages:new Set(['early']), sigs:new Set(SIGS.map(s=>s.k))});
   resetRules();
   ROWS.forEach(r=>{ delete r._sig; });
 }
 function syncControls(){
-  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
+  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('m-mgr').value=S.mgr; $('q').value=S.q;
   document.querySelectorAll('input[name=preset]').forEach(r=>r.checked=r.value===S.preset);
   $('per').checked=S.per; $('strict').checked=S.strict; $('s-rng').value=S.loosen;
   $('per-page').value=String(S.perPage);
@@ -4026,6 +4242,8 @@ function init(){
   if(DATA.deepUrl){ const l=$('idx-link'); l.href=DATA.deepUrl+'/?view=indexes'; l.hidden=false; }
   if(DATA.deepUrl) $('hint').textContent='Click a ticker to open its full analysis. Click a column heading to sort. Exports always contain every company that passes, not only this page.';
   buildSectors(); buildCriteria(); buildMomentum();
+  $('m-mgr').innerHTML='<option value="">Held by: any superinvestor</option>'+DATA.managers.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  $('m-mgr').hidden=!DATA.managers.length;
   if(!restore()) defaults();
   lastRuleKey=ruleKey();
   syncControls(); run();
@@ -4035,6 +4253,9 @@ function init(){
   document.querySelectorAll('input[name=lens]').forEach(x=>x.onchange=e=>{ S.lens=e.target.value; lastRuleKey=null; changed(true); });
   $('m-us').onchange=e=>{ S.us=e.target.checked; changed(); };
   $('m-non').onchange=e=>{ S.non=e.target.checked; changed(); };
+  $('m-mgr').onchange=e=>{ S.mgr=e.target.value; changed(); };
+  $('tbody').onclick=e=>{ const b=e.target.closest('.hb'); if(b) openHolders(ROWS[+b.dataset.r]); };
+  $('hd-close').onclick=()=>$('hd').close();
   $('m-mq').onchange=e=>{ S.mq=e.target.checked; changed(); };
   let qt=null; $('q').oninput=e=>{ S.q=e.target.value; clearTimeout(qt); qt=setTimeout(()=>changed(),150); };
   document.querySelectorAll('input[name=preset]').forEach(r=>r.onchange=e=>{ S.preset=e.target.value; lastRuleKey=null; changed(true); });
@@ -4089,6 +4310,12 @@ const XP = (() => {
     int: v => num(v) === null ? '-' : Math.round(v).toLocaleString('en-US'),
     z: v => num(v) === null ? '-' : v.toFixed(2),
   };
+
+  // the largest holders by share of their own portfolio, then how many more there are
+  const topHolders = (r, k) => { const h = r.hs || [];
+    return h.slice(0, k).map(x => x.name + (num(x.pct) === null ? '' : ' ' + x.pct.toFixed(1) + '%')).join('; ')
+      + (h.length > k ? `; and ${h.length - k} more` : ''); };
+  const fit = (t, n) => t.length > n ? t.slice(0, n - 3).trimEnd() + '...' : t;
 
   function bySector(D) {
     const order = D.meta.sectorOrder || [];
@@ -4156,6 +4383,8 @@ const XP = (() => {
                              ['cagr', '5 year a year %', 10, '0.0"%";-0.0"%"'],
                              ['px', 'Price', 11, '#,##0.00'], ['ccy', 'Ccy', 7, '@']]],
       ['Timing', [['mom', 'Momentum stage', 13, '@'], ['momScore', 'Momentum score', 10, '0']]],
+      // last on purpose: the Summary formulas point at fixed columns to the left
+      ['Who holds it', [['holders', 'Superinvestors, with % of their portfolio', 70, '@']]],
     ];
     const flat = cols.flatMap(([g, cs]) => cs.map(c => ({ group: g, key: c[0], label: c[1], w: c[2], f: c[3] })));
 
@@ -4337,7 +4566,7 @@ const XP = (() => {
       ['dScore', 'Deep score (of 100)', 10], ['dOp', 'Deep opinion', 12],
       ['dQ', 'Quality', 8], ['dF', 'Financial strength', 9], ['dV', 'Valuation', 9], ['dM', 'Momentum', 9],
       ['dLift', 'Lifting the score', 52], ['dDrag', 'Holding it back', 52],
-      ['mom', 'Momentum stage', 13], ['inv', 'Superinvestors holding', 11], ['link', 'Deep analysis', 12],
+      ['mom', 'Momentum stage', 13], ['inv', 'Superinvestors holding', 11], ['holders', 'Held by, with % of their portfolio', 60], ['link', 'Deep analysis', 12],
     ];
     why.columns = wcols.map(c => ({ width: c[2] }));
     why.getCell('A1').value = 'Why these companies passed';
@@ -4346,7 +4575,7 @@ const XP = (() => {
     why.getCell('A2').font = font({ size: 9, color: { argb: A(NAVY) } });
     why.mergeCells(2, 1, 2, 12); why.getRow(2).height = 42;
     why.getCell('A2').alignment = { wrapText: true, vertical: 'top' };
-    const wgroups = [['Company', 4], ['The screen', 6], ['Deep analysis scorecard', 8], ['Context', 3]];
+    const wgroups = [['Company', 4], ['The screen', 6], ['Deep analysis scorecard', 8], ['Context', 4]];
     let wc = 1;
     for (const [g, n] of wgroups) {
       if (n > 1) why.mergeCells(4, wc, 4, wc + n - 1);
@@ -4528,15 +4757,14 @@ const XP = (() => {
       const yH = tableBottom + 0.35;
       s2.addText('Most widely held by the superinvestors tracked on Dataroma',
         { x: X0, y: yH, w: CW, h: 0.32, fontFace: HEAD, fontSize: 14, color: NAVY, margin: 0, isTextBox: true });
-      const hc = [{ h: 'Ticker', a: 'left' }, { h: 'Company', a: 'left' }, { h: 'Sector', a: 'left' },
-                  { h: 'Investors holding' }, { h: 'Mkt cap $bn' }, { h: 'P/E' }, { h: 'ROE' }];
+      const hc = [{ h: 'Ticker', a: 'left' }, { h: 'Company', a: 'left' }, { h: 'Investors' },
+                  { h: 'Largest holders', a: 'left' }, { h: 'Mkt cap $bn' }, { h: 'P/E' }];
       const hr = [head(hc)];
       held.slice(0, Math.min(5, room)).forEach((r, i) => hr.push(zebra([
         T(r.sym, { bold: true, color: NAVY, align: 'left' }), T(r.name || '', { align: 'left' }),
-        T(r.sector || '', { align: 'left' }), T(fmt.int(r.inv), { align: 'right' }),
-        T(fmt.bn(r.mcap), { align: 'right' }), T(fmt.x(r.pe), { align: 'right' }),
-        T(fmt.pct(r.roe), { align: 'right' })], i)));
-      s2.addTable(hr, tableOpts([1.1, 3.9, 2.6, 1.45, 1.2, 0.9, 0.98], { y: yH + 0.42, fontSize: 10, rowH: 0.3 }));
+        T(fmt.int(r.inv), { align: 'right' }), T(fit(topHolders(r, 2), 78), { align: 'left' }),
+        T(fmt.bn(r.mcap), { align: 'right' }), T(fmt.x(r.pe), { align: 'right' })], i)));
+      s2.addTable(hr, tableOpts([0.95, 2.75, 0.9, 5.53, 1.15, 0.85], { y: yH + 0.42, fontSize: 10, rowH: 0.3 }));
     }
     const tally = { Buy: 0, Hold: 0, Sell: 0 };
     D.rows.forEach(r => { if (tally[r.dOp] !== undefined) tally[r.dOp]++; });
@@ -4631,7 +4859,7 @@ const XP = (() => {
           T(fmt.int(r.dScore), { align: 'right', bold: true }),
           T(r.dOp && r.dOp !== 'Not scored' ? r.dOp : '-', { align: 'center', bold: true, color: OPC[r.dOp] || NAVY2 }),
           T(r.mom || '-', { align: 'left' }),
-          T(r.mq ? 'Held' : '', { align: 'center', bold: true, color: GOLD })], i)));
+          T(r.mq ? (r.inv ? 'Held by ' + fmt.int(r.inv) : 'Held') : '', { align: 'center', bold: true, color: GOLD })], i)));
         s.addTable(rows, tableOpts([0.95, 2.75, 1.4, 0.95, 0.7, 0.75, 0.9, 0.85, 0.85, 1.05, 0.98],
           { y: 1.7, fontSize: 10, rowH: 0.36 }));
         const mqN = g.rows.filter(r => r.mq).length;
@@ -4746,6 +4974,8 @@ const XP = (() => {
       sl.addText((hasInd ? `Industry: ${r.ind}${r.vsI ? `. Beats its industry on ${r.vsI} rules and its sector on ${r.vsS}` : ''}. ` : '')
         + 'Green beats both medians, gold beats one, red beats neither. Medians among companies above $300M; P/E against quality peers (ROIC or ROE of 10% or more); small industries lean on their sector.',
         { x: X0, y: 5.75, w: 7.1, h: 0.45, fontFace: BODY, fontSize: 8.5, color: NAVY, margin: 0, isTextBox: true, valign: 'top' });
+      if ((r.hs || []).length) sl.addText([T('Held by  ', { bold: true, color: NAVY }), T(fit(topHolders(r, 5), 330))],
+        { x: X0, y: 6.22, w: 7.1, h: 0.62, fontFace: BODY, fontSize: 9, color: INK, margin: 0, isTextBox: true, valign: 'top' });
       // bottom right: recent price performance and where the price sits against its averages
       const xC = 7.95, wC = 4.78;
       heading(sl, 'Price and trend', xC, 4.6);
@@ -4768,6 +4998,7 @@ const XP = (() => {
         tableOpts([wC - 1.3, 1.3], { x: xC, y: 5.72, fontSize: 9, rowH: 0.21 }));
       sl.addNotes(`Deep analysis scorecard from the snapshot figures${num(r.dCov) === null ? '' : ' (' + r.dCov + '% of expected figures available)'}. `
         + 'The full deep analysis page adds price history, cash quality and forensic checks, so its verdict can differ. '
+        + (r.holders ? 'Superinvestors holding it, with % of their portfolio: ' + r.holders + '. ' : '')
         + (r.link ? 'Full analysis: ' + r.link : ''));
     });
 
@@ -4939,6 +5170,13 @@ def main():
             print(f'             reason: {str(e).strip().splitlines()[-1] if str(e) else e}')
     elif why:
         print(f'      dataroma scrape skipped - {why}')
+    if SCRAPE_HOLDERS and SCRAPE_DATAROMA != 'never' and (
+            do_scrape or load_holders(args.data_dir)['as_of'] != datetime.date.today().isoformat()):
+        try:
+            scrape_holders(args.data_dir)
+        except (Exception, SystemExit) as e:
+            print(f'      [WARN] holder names not refreshed, the previous ones are used '
+                  f'({e.__class__.__name__})')
     p_all, p_dr = find_files(args.data_dir)
     prune_old_marquee(args.data_dir, p_dr)
     d_all, d_dr = file_date(p_all), file_date(p_dr)
@@ -4956,6 +5194,11 @@ def main():
     print(f'[2/6] loaded {len(a)} universe rows, {len(d)} unique marquee rows')
     prune_old_universe(args.data_dir, p_all)       # only after the newest one loaded cleanly
 
+    names = holders_by_symbol(args.data_dir)
+    d['Holders'] = [merge_holders([names.get(x, [])]) for x in d['Symbol']]
+    d['Held By'] = [holders_text(h) or None for h in d['Holders']]
+    full = int((d['Holders'].map(len) == d['Ownership Count']).sum())
+    print(f'      holder names: {full} of {len(d)} holdings agree with the count Dataroma shows')
     merged = match_marquee(a, d)
     matched = merged[merged['Matched Symbol'].notna()].copy()
     unid = merged[merged['Matched Symbol'].isna()].copy()
@@ -4969,14 +5212,9 @@ def main():
     sheet_readme(wb, len(matched), len(unid), len(a), {}, stamp)
     _, pos = sheet_marquee(wb, matched)
     sheet_unidentified(wb, unid)
+    sheet_holders(wb, merged)
     sheet_sector_summary(wb, matched, pos)
     a2 = sheet_all_stocks(wb, a, matched)
-
-    # marquee ownership carried onto the screener rows
-    wt = matched.set_index('Matched Symbol')['Portfolio %'].to_dict()
-    cnt = matched.set_index('Matched Symbol')['Ownership Count'].to_dict()
-    a2['Marquee Wt %'] = a2['Symbol'].map(wt)
-    a2['Investors Holding'] = a2['Symbol'].map(cnt)
 
     compute_tuned(a2)
     compute_industries(a2)
