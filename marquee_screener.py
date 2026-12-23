@@ -1345,6 +1345,9 @@ ALIAS = {
     'GLBAV-OLD': ('GLIBA', 'United States'), 'HTZWW': ('HTZ', 'United States'),
     'AUROW': ('AUR', 'United States'), 'ASPSW': ('ASPS', 'Luxembourg'),
     'ASPSZ': ('ASPS', 'Luxembourg'), 'ILLUU': ('ILLU', 'United States'),
+    'CNI': ('CNR', 'Canada'), 'KOF': ('KOF/UBL', 'Mexico'), 'NMR': ('8604', 'Japan'),
+    'PHG': ('PHIA', 'Netherlands'), 'BTI': ('BATS', 'United Kingdom'),
+    'STM': ('STMPA', 'Switzerland'),
 }
 
 ETF_TICKERS = set(
@@ -1885,6 +1888,28 @@ def dataroma_needs_scrape(data_dir):
 
 
 # ------------------------------------------------------------------ matching ---------
+# Words too common to show that two names are the same company.
+COMMON_WORDS = set("""inc corp corporation ltd limited plc group holdings holding company companies the and
+class series trust fund etf msci index vanguard ishares spdr international global national american bank
+financial energy resources gold silver mining metals capital technology technologies tech industries
+industrial services systems health healthcare pharma pharmaceuticals public ordinary shares spon adr ads
+new co sa ag nv se spa""".split())
+
+
+def same_company(stock, px, row):
+    """Dataroma lists US tickers. A listing outside the US that merely shares the ticker is
+    accepted only if the names share a distinctive word, or are equal once cleaned, or it
+    trades in US dollars at the price Dataroma quotes (a renamed company such as PDD)."""
+    if row['_us'] == 1 and row['Price - Currency'] == 'USD':
+        return True
+    def words(t):
+        return {w for w in re.findall(r'[a-z0-9]{3,}', str(t).lower())} - COMMON_WORDS
+    if words(stock) & words(row['Description']) or norm_name(stock) == row['_norm']:
+        return True
+    p = pd.to_numeric(row['Price'], errors='coerce')
+    return row['Price - Currency'] == 'USD' and not pd.isna(px) and not pd.isna(p) and abs(p - px) / px < 0.05
+
+
 def match_marquee(a, d):
     by_sym, by_norm = a.groupby('_sym').groups, a.groupby('_norm').groups
 
@@ -1923,7 +1948,9 @@ def match_marquee(a, d):
                             (sym.replace('.', '_'), 'Ticker variant'),
                             (sym.replace('.', '-'), 'Ticker variant')]:
                 if cs in by_sym:
-                    j = pick(a.loc[by_sym[cs]], px)
+                    cands = a.loc[by_sym[cs]]
+                    cands = cands[[same_company(r['Stock'], px, m) for _, m in cands.iterrows()]]
+                    j = pick(cands, px)
                     if j is not None:
                         idx, method = j, tag
                         break
@@ -2199,7 +2226,7 @@ def sheet_readme(wb, n_matched, n_unid, n_all, screen_counts, stamp):
         ]),
         ('How the marquee match was made (in priority order)', [
             ('1. Verified cross-listing alias', 'A hand-checked map for ADRs and alternate share classes, for example TSM to 2330 in Taiwan and BUD to ABI in Belgium.'),
-            ('2. Exact ticker', 'Symbol present in both files. Where a symbol appears on several exchanges, the row whose price is within 2% of the marquee quote wins, then US registration, then largest market cap.'),
+            ('2. Exact ticker', 'Symbol present in both files. A listing outside the US must also agree on the company name, because foreign companies reuse US tickers. Where a symbol appears on several exchanges, the row whose price is within 2% of the marquee quote wins, then US registration, then largest market cap.'),
             ('3. Ticker variant', 'Legacy -OLD suffix removed, or dot and underscore share-class separators swapped.'),
             ('4. Company name match', 'Normalised company name equality after stripping legal suffixes and share-class labels.'),
             ('No fuzzy matching', 'Approximate name similarity was tested and rejected - short legal names such as "AB S.A." score as perfect matches against unrelated companies. Anything unconfirmed is reported as unidentified rather than guessed.'),
