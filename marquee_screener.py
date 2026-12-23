@@ -2850,6 +2850,27 @@ HTML_FILTERS = [(k, HTML_KEY, FILTER_SPECS[k][1], FILTER_SPECS[k][2]) for k, HTM
     ('int_cov_min', 'ic'), ('mcap_min', 'mcap')]]
 
 
+def load_report_code():
+    """The investor report builder from report/, ready to sit inside the page. If the folder is
+    missing the page still builds, only without the Investor report button."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'report')
+    try:
+        with open(os.path.join(folder, 'assets.json'), encoding='utf-8') as fh:
+            assets = fh.read()
+        with open(os.path.join(folder, 'report.js'), encoding='utf-8') as fh:
+            code = fh.read()
+        return 'const REPORT_ASSETS = ' + assets + ';\n' + code
+    except OSError as e:
+        print(f'      [WARN] report/ not found ({e}); the page is built without the investor report')
+        return 'const RP = null;'
+
+
+def render_page(bootstrap):
+    """The finished page: template, investor report code, then the data."""
+    return (HTML_TEMPLATE.replace('/*__REPORT__*/', load_report_code(), 1)
+            .replace('/*__BOOT__*/', bootstrap, 1))
+
+
 def build_html(a2, out_path, stamp, split=False):
     """Write the screener. split=True writes a light index.html plus a separate data.json,
     which is what a website wants: the page paints immediately and the data streams in."""
@@ -2933,12 +2954,12 @@ fetch('data.json' + (location.search||''), {cache:'no-cache'})
     '<div class="warn">Could not load data.json (' + e.message + '). It must sit in the same '
     + 'folder as this page. Opening this file straight from your desktop will not work - '
     + 'browsers block local file reads. Use the single-file version for that.</div>'; });""")
-        html = HTML_TEMPLATE.replace('/*__BOOT__*/', bootstrap)
-        with open(out_path, 'w') as fh:
+        html = render_page(bootstrap)
+        with open(out_path, 'w', encoding='utf-8') as fh:
             fh.write(html)
         return os.path.getsize(out_path), os.path.getsize(data_path)
-    html = HTML_TEMPLATE.replace('/*__BOOT__*/', 'boot(' + blob + ');')
-    with open(out_path, 'w') as fh:
+    html = render_page('boot(' + blob + ');')
+    with open(out_path, 'w', encoding='utf-8') as fh:
         fh.write(html)
     return os.path.getsize(out_path), 0
 
@@ -3141,6 +3162,27 @@ dialog#mx::backdrop,dialog#hd::backdrop{background:rgba(23,43,77,.45)}
 #mx-t td:first-child{background:#fff;font-weight:600;color:var(--navy)}
 #mx-t td.off{color:var(--navy-2);font-style:italic;font-size:12px}
 #mx-t td.mx-g{background:var(--pale)!important;color:var(--gold);font-weight:650;font-size:12px}
+/* chosen investors, and the investor report dialog */
+.picked{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.picked button{display:inline-flex;gap:6px;align-items:center;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--pale);color:var(--navy);font:inherit;font-size:12.5px;cursor:pointer;text-align:left}
+.picked button:hover{border-color:var(--navy)}
+.picked:empty,#mgr-mode[hidden]{display:none}
+dialog#rd{border:0;border-radius:12px;padding:20px 22px;width:min(780px,94vw);max-height:92vh;color:var(--ink);overflow:auto}
+dialog#rd::backdrop{background:rgba(23,43,77,.45)}
+#rd .f2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+#rd .f2 label{font-size:12.5px;font-weight:600;color:var(--navy)}
+#rd .f2 input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;font-weight:400;color:var(--ink)}
+#rd .rl{border:1px solid var(--line);border-radius:8px;max-height:34vh;overflow:auto}
+#rd .rl label{display:grid;grid-template-columns:18px 76px minmax(0,1fr) minmax(0,150px) 78px 62px;gap:10px;align-items:center;padding:6px 12px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+#rd .rl label:last-child{border-bottom:0}
+#rd .rl label:hover{background:var(--pale)}
+#rd .rl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rd .rl .num{text-align:right}
+#rd .rh{display:flex;gap:14px;align-items:baseline;margin:14px 0 6px;flex-wrap:wrap}
+#rd .rh b{color:var(--navy);margin-right:auto}
+#rd .ro{display:flex;gap:6px 22px;flex-wrap:wrap;margin:12px 0}
+#rd .rf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+@media (max-width:640px){#rd .f2{grid-template-columns:1fr}#rd .rl label{grid-template-columns:18px 64px minmax(0,1fr) 54px}#rd .rl .h6{display:none}}
 /* momentum chips */
 .mo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600}
 .mo.early{background:#e3f1e8;color:var(--up)}
@@ -3181,8 +3223,13 @@ dialog#mx::backdrop,dialog#hd::backdrop{background:rgba(23,43,77,.45)}
    <label class="tick"><input class="box" type="checkbox" id="m-non" checked><span class="t">Listed outside the US</span><span class="c num" id="c-non"></span></label>
    <div class="sep"></div>
    <label class="tick"><input class="box" type="checkbox" id="m-mq"><span class="t">Only companies superinvestors hold</span><span class="c num" id="c-mq"></span></label>
-   <select class="search" id="m-mgr" aria-label="Held by one superinvestor"></select>
-   <p class="hint" id="mgr-hint" hidden>Shows only the stocks of theirs that also pass your rules.</p>
+   <select class="search" id="m-mgr" aria-label="Add a superinvestor"></select>
+   <div class="picked" id="mgr-list"></div>
+   <div class="seg" id="mgr-mode" role="radiogroup" aria-label="How the chosen investors combine" style="margin-top:8px" hidden>
+    <label><input type="radio" name="mgrmode" value="any"><span>Any of them holds it</span></label>
+    <label><input type="radio" name="mgrmode" value="all"><span>All of them hold it</span></label>
+   </div>
+   <p class="hint" id="mgr-hint" hidden>Shows only the stocks of theirs that also pass your rules. Click a name to remove it.</p>
    <input class="search" type="search" id="q" placeholder="Search by company or ticker" aria-label="Search by company or ticker">
   </div>
  </details>
@@ -3274,8 +3321,9 @@ dialog#mx::backdrop,dialog#hd::backdrop{background:rgba(23,43,77,.45)}
   <div class="bar">
    <div class="grp">
     <span class="lead">Export</span>
-    <button class="btn" id="xl" type="button">Excel workbook</button>
-    <button class="btn" id="pp" type="button">PowerPoint</button>
+    <button class="btn" id="rp" type="button">Investor report</button>
+    <button class="btn ghost" id="xl" type="button">Excel workbook</button>
+    <button class="btn ghost" id="pp" type="button">PowerPoint</button>
     <button class="btn ghost" id="csv" type="button">CSV</button>
     <a id="xlsx" href="#" style="display:none" class="btn ghost">Full screener workbook</a>
     <span class="xstat" id="xstat" role="status" aria-live="polite"></span>
@@ -3299,6 +3347,22 @@ dialog#mx::backdrop,dialog#hd::backdrop{background:rgba(23,43,77,.45)}
   <button type="button" class="btn ghost" id="mx-close">Close</button></div>
  <p class="hint" id="mx-sub" style="margin:0 0 12px"></p>
  <div class="mx-wrap"><table id="mx-t"></table></div>
+</dialog>
+<dialog id="rd" aria-labelledby="rd-h">
+ <div class="mx-head"><h2 id="rd-h">Investor report</h2><button type="button" class="btn ghost" id="rd-close">Close</button></div>
+ <p class="hint" id="rd-sub" style="margin:0"></p>
+ <div class="f2"><label>Report title<input id="rd-title" maxlength="60" autocomplete="off"></label>
+  <label>Prepared for (optional)<input id="rd-client" maxlength="60" autocomplete="off" placeholder="Client name"></label></div>
+ <div class="rh"><b id="rd-n"></b><button type="button" class="link" data-top="all">All</button><button type="button" class="link" data-top="10">Top 10</button>
+  <button type="button" class="link" data-top="20">Top 20</button><button type="button" class="link" data-top="30">Top 30</button><button type="button" class="link" data-top="0">None</button></div>
+ <div class="rl" id="rd-list"></div>
+ <div class="ro">
+  <label class="tick"><input class="box" type="checkbox" id="rd-prof" checked><span class="t">A research page on each company</span></label>
+  <label class="tick"><input class="box" type="checkbox" id="rd-firm" checked><span class="t">About MICS, team and contact pages</span></label>
+  <label class="tick"><input class="box" type="checkbox" id="rd-op"><span class="t">Show Buy, Hold or Sell next to the score</span></label>
+ </div>
+ <div class="rf"><button class="btn" id="rd-pdf" type="button">Create PDF</button><button class="btn ghost" id="rd-ppt" type="button">Create PowerPoint</button>
+  <span class="xstat" id="rd-stat" role="status" aria-live="polite"></span></div>
 </dialog>
 <dialog id="hd" aria-labelledby="hd-h">
  <div class="mx-head"><h2 id="hd-h"></h2><button type="button" class="btn ghost" id="hd-close">Close</button></div>
@@ -3331,9 +3395,10 @@ const CRIT = {
 };
 const GROUPS = ['Valuation','Returns','Margins','Balance sheet','Quality scores','Size'];
 
-const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgr:'', q:'', preset:'tuned', per:true, strict:false,
+const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgrs:[], mgrMode:'any', q:'', preset:'tuned', per:true, strict:false,
             loosen:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
             momOn:false, early:3, stages:new Set(['early']), sigs:new Set(['trend','fresh','rsi','accel','room','vol']) };
+let FUN = null;                         // how many companies were left after each step, for the report
 let cur = [], lastRuleKey = null, IND_LIVE = new Map(), N_EXCL = 0;
 
 function boot(d){
@@ -3765,7 +3830,9 @@ function changed(rulesMayMove){
   S.page=1; run(); save();
 }
 function run(){
-  const mgr=S.mgr? DATA.managers.indexOf(S.mgr) : -1;
+  const mgrs=S.mgrs.map(n=>DATA.managers.indexOf(n)).filter(i=>i>=0), mgrAll=S.mgrMode==='all';
+  const fu={scope:0, held:0, val:0, ret:0, bal:0};
+  const BIT={'Valuation':1,'Returns':2,'Margins':2}, bit=k=>BIT[CRIT[k].g]||4;
   const strict=S.strict, q=S.q.trim().toLowerCase(), per=perOn();
   const common = per? null : rulesFor(null);
   const cache={};
@@ -3784,9 +3851,11 @@ function run(){
     if(isUS) nUS++; else nNon++;
     if(r[IX.mq]) nMq++;
     if(isUS? !S.us : !S.non) continue;
-    if(S.mq && !r[IX.mq]) continue;
-    if(mgr>=0 && !(r[IX.hb]||[]).some(h=>h[0]===mgr)) continue;
     if(q && !((r[IX.sym]||'').toLowerCase().includes(q)||(r[IX.name]||'').toLowerCase().includes(q))) continue;
+    fu.scope++;
+    if(S.mq && !r[IX.mq]) continue;
+    if(mgrs.length){ const has=i=>(r[IX.hb]||[]).some(h=>h[0]===i); if(mgrAll? !mgrs.every(has) : !mgrs.some(has)) continue; }
+    fu.held++;
     if(nm && (DATA.excluded||{})[nm]){ nExcl++; continue; }   // investment funds are not screened
     poolN++;
     const sec = key===OTHER? DATA.allLabel : SEC[key];
@@ -3801,17 +3870,17 @@ function run(){
         if(isNum(f.sv)){ ts++; if(beats(f,v,f.sv)) bs++; } }
       r._vi=[bi,ti]; r._vs=[bs,ts];
     }
-    let ok=true, reported=0, nRules=0, keys;
+    let ok=true, reported=0, nRules=0, keys, bad=0;
     if(lens && ir){
       keys=ir.map(f=>f.key);
       for(const f of ir){
         nRules++;
         const v=r[IX[f.field]];
-        if(!isNum(v)){ if(strict){ ok=false; fails[f.key]++; } continue; }
+        if(!isNum(v)){ if(strict){ ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
         reported++;
         const okI = !isNum(f.iv) || beats(f,v,f.iv), okS = !isNum(f.sv) || beats(f,v,f.sv);
         const pass = S.lens==='industry'? okI : (okI && okS);
-        if(!pass){ ok=false; fails[f.key]++; }
+        if(!pass){ ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     } else {
       const rules = per? (cache[sec]=cache[sec]||rulesFor(sec)) : common;
@@ -3819,23 +3888,25 @@ function run(){
       for(const f of rules){
         nRules++;
         const v=r[IX[f.field]];
-        if(v===null||v===undefined){ if(strict){ ok=false; fails[f.key]++; } continue; }
+        if(v===null||v===undefined){ if(strict){ ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
         reported++;
-        if((f.dir==='min'? v<f.val : v>f.val) || (f.pos && v<=0)){ ok=false; fails[f.key]++; }
+        if((f.dir==='min'? v<f.val : v>f.val) || (f.pos && v<=0)){ ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     }
+    if(!(bad&1)){ fu.val++; if(!(bad&2)){ fu.ret++; if(!(bad&4)) fu.bal++; } }
     // the same data-coverage guard the script applies, so counts match the workbook
     if(ok && !strict && nRules && DATA.minCoverage>0 && reported/nRules<DATA.minCoverage) ok=false;
     // and the core figures have to be there at all
     if(ok && missingCore(r, keys)) ok=false;
     if(!ok) continue;
+    fu.pass=(fu.pass||0)+1;
     const st=momStage(r); r._stage=st; stageCt[st]=(stageCt[st]||0)+1;
     if(S.momOn && !S.stages.has(st)) continue;
     out.push(r);
   }
-  cur=out; N_EXCL=nExcl;
+  cur=out; N_EXCL=nExcl; FUN=Object.assign(fu,{pool:poolN, pass:fu.pass||0});
   $('c-us').textContent=nf0.format(nUS); $('c-non').textContent=nf0.format(nNon); $('c-mq').textContent=nf0.format(nMq);
-  $('mgr-hint').hidden=!S.mgr;
+  syncManagers();
   syncSectors(); syncCriteria(fails, poolN); syncMomentum(stageCt); summary(); renderTable();
 }
 
@@ -3861,7 +3932,7 @@ function summary(){
   const off=DATA.filters.filter(f=>!S.on[f.key]).length;
   const line=bits.join(', ')+'.'+(S.strict? ' Companies missing any screened figure are excluded.' : '');
   $('rule-line').textContent=line;
-  $('sv-mkt').textContent=(S.us&&S.non? 'US and outside' : S.us? 'US only' : S.non? 'Outside US only' : 'None')+(S.mgr? ', one investor' : S.mq?', held':'');
+  $('sv-mkt').textContent=(S.us&&S.non? 'US and outside' : S.us? 'US only' : S.non? 'Outside US only' : 'None')+(S.mgrs.length? ', '+S.mgrs.length+' investor'+(S.mgrs.length===1?'':'s') : S.mq?', held':'');
   $('sv-rules').textContent=(S.preset==='tuned'?'Tuned':'Same for all')+(S.loosen? (S.loosen>0?', looser ':', stricter ')+Math.abs(S.loosen)+' pts' : '');
   // both sets start at a median, so the slider reads as "beat X% of the sector / market"
   const beat=50-S.loosen, grp=S.preset==='tuned'? 'its own sector' : 'the whole market';
@@ -3876,7 +3947,7 @@ function summary(){
   const multi=isMulti();
   $('per').disabled=!multi; $('per-wrap').classList.toggle('dis',!multi);
   $('per-wrap').title = multi? '' : 'Tick more than one sector to use this';
-  ['xl','pp','csv'].forEach(id=>$(id).disabled=!n);
+  ['rp','xl','pp','csv'].forEach(id=>$(id).disabled=!n);
   void off;
 }
 
@@ -4002,6 +4073,13 @@ const LIBS = {
               'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'],
   PptxGenJS: ['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',
               'https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js'],
+  jspdf:     ['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'],
+  PDFLib:    ['https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'],
+  // the closing pages of the investor report: next to the page, or from the website when the page was saved elsewhere
+  MICS_closing_pdf:  ['report/closing_pdf.js',  'https://wealthmics.github.io/Stock-Screener/report/closing_pdf.js'],
+  MICS_closing_pptx: ['report/closing_pptx.js', 'https://wealthmics.github.io/Stock-Screener/report/closing_pptx.js'],
 };
 function loadLib(name){
   if(window[name]) return Promise.resolve(window[name]);
@@ -4010,7 +4088,7 @@ function loadLib(name){
     s.onload=()=> window[name]? res(window[name]) : rej(new Error('empty'));
     s.onerror=()=>{ s.remove(); rej(new Error('blocked')); };
     document.head.appendChild(s);
-  })), Promise.reject()).catch(()=>{ throw new Error('Could not load the export library. The first export needs an internet connection; check that cdn.jsdelivr.net is not blocked.'); });
+  })), Promise.reject()).catch(()=>{ throw new Error(name.startsWith('MICS_')? 'Could not load the closing pages. Check that the report folder in the repo holds '+name.slice(5)+'.js.' : 'Could not load the export library. The first export needs an internet connection; check that cdn.jsdelivr.net is not blocked.'); });
 }
 function selectionLabel(){
   const r=realSel();
@@ -4130,7 +4208,7 @@ function exportData(){
         dV:dc? dc.v : null, dM:dc? dc.m : null, dG:dc? dc.g : null, dCov:dc? dc.c : null,
         dLifts:dc? (dc.l||[]) : [], dDrags:dc? (dc.d||[]) : [], dFlags:dc? (dc.x||[]) : [],
         whyList:pr.list, closeTxt:pr.close, med:sectorMedians(r), link:deepLink(r), checks:dataChecks(r),
-        e50:r[IX.e50], e200:r[IX.e200], rsi:r[IX.rsi],
+        e50:r[IX.e50], e200:r[IX.e200], h52:r[IX.h52], rsi:r[IX.rsi],
         indN:((DATA.indData||{})[indName(r)]||{}).n||null, imed:industryMedians(r),
         useKeysI:((DATA.indData||{})[indName(r)]||{}).r||null,
         vsI:r._vi? r._vi[0]+'/'+r._vi[1] : '', vsS:r._vs? r._vs[0]+'/'+r._vs[1] : '',
@@ -4141,7 +4219,7 @@ function exportData(){
     asOf:DATA.stamp.data, marqueeAsOf:DATA.stamp.marquee, sectorOrder:SEC.concat(['Unclassified']),
     sectorsLabel:selectionLabel(),
     region:S.us&&S.non? 'US and non-US' : S.us? 'US listed only' : 'Listed outside the US only',
-    universe:S.mgr? 'Held by '+S.mgr : S.mq? 'Superinvestor holdings only' : 'All stocks',
+    universe:S.mgrs.length? 'Held by '+(S.mgrs.length>1? (S.mgrMode==='all'? 'all of: ' : 'any of: ') : '')+S.mgrs.join('; ') : S.mq? 'Superinvestor holdings only' : 'All stocks',
     mode:(S.preset==='tuned'? (S.lens==='both'? 'Tuned, compared with both its industry and its GICS sector: a company must beat both medians on every rule'
         : S.lens==='industry'? 'Tuned, compared with its own industry (small industries lean on their sector)'
         : 'Sector-tuned: every bar is the median of its own sector (Financials 70th, Real Estate and Utilities 55th percentile)')
@@ -4160,6 +4238,17 @@ function fileStem(){
   return 'MICS_screen_'+tag+'_'+DATA.stamp.iso;
 }
 function status(t,err){ const s=$('xstat'); s.textContent=t; s.className='xstat'+(err?' err':''); }
+// the library stores its files uncompressed, which makes a large deck several times bigger
+// than it needs to be, so the file is re-zipped before saving
+async function pptxBlob(pres, edit){
+  const raw=await pres.write({outputType:'arraybuffer'});
+  const type='application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  if(edit){ const z=await window.JSZip.loadAsync(raw); await edit(z);
+    return z.generateAsync({type:'blob', mimeType:type, compression:'DEFLATE', compressionOptions:{level:6}}); }
+  try{ const z=await window.JSZip.loadAsync(raw);
+    return await z.generateAsync({type:'blob', mimeType:type, compression:'DEFLATE', compressionOptions:{level:6}}); }
+  catch(e){ return new Blob([raw],{type}); }
+}
 async function doExport(btn,kind){
   const label=btn.textContent; btn.disabled=true; btn.textContent='Preparing...'; status('');
   try{
@@ -4174,14 +4263,7 @@ async function doExport(btn,kind){
     } else {
       status('Building '+nf0.format(D.rows.length)+' company pages...');
       const pres=XP.deck(await loadLib('PptxGenJS'), D);
-      const raw=await pres.write({outputType:'arraybuffer'});
-      const type='application/vnd.openxmlformats-officedocument.presentationml.presentation';
-      // the library stores its files uncompressed, which makes a large deck several times
-      // bigger than it needs to be, so the file is re-zipped before saving
-      let blob;
-      try{ const z=await window.JSZip.loadAsync(raw);
-        blob=await z.generateAsync({type:'blob', mimeType:type, compression:'DEFLATE', compressionOptions:{level:6}}); }
-      catch(e){ blob=new Blob([raw],{type}); }
+      const blob=await pptxBlob(pres);
       const a=document.createElement('a');
       a.href=URL.createObjectURL(blob); a.download=fileStem()+'.pptx'; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -4189,6 +4271,85 @@ async function doExport(btn,kind){
     }
   } catch(e){ status(e.message||String(e), true); }
   finally{ btn.disabled=!cur.length; btn.textContent=label; }
+}
+// ---------------------------------------------------------------- the investor report
+// The dialog picks the companies; report/report.js turns them into the document.
+let RPICK = new Set(), RLIST = [];
+function syncManagers(){
+  $('mgr-list').innerHTML=S.mgrs.map((n,i)=>'<button type="button" data-i="'+i+'" aria-label="Remove '+esc(n)+'">'+esc(n)+' <b aria-hidden="true">&times;</b></button>').join('');
+  $('mgr-hint').hidden=!S.mgrs.length; $('mgr-mode').hidden=S.mgrs.length<2;
+  document.querySelectorAll('input[name=mgrmode]').forEach(x=>x.checked=x.value===S.mgrMode);
+}
+function initReport(){
+  if(!RP){ $('rp').hidden=true; return; }
+  $('rp').onclick=openReport; $('rd-close').onclick=()=>$('rd').close();
+  $('rd').querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{ const t=b.dataset.top;
+    RPICK=new Set(RLIST.slice(0, t==='all'? RLIST.length : +t)); drawReportList(); });
+  $('rd-list').onchange=e=>{ const r=RLIST[+e.target.dataset.i]; e.target.checked? RPICK.add(r) : RPICK.delete(r); countReport(); };
+  $('rd-pdf').onclick=e=>makeReport(e.currentTarget,'pdf'); $('rd-ppt').onclick=e=>makeReport(e.currentTarget,'pptx');
+}
+function openReport(){
+  const sc=r=>{ const d=deepCard(r); return d&&isNum(d.s)? d.s : -1; };
+  RLIST=[...cur].sort((a,b)=>sc(b)-sc(a) || (b[IX.inv]||0)-(a[IX.inv]||0) || (b[IX.mcap]||0)-(a[IX.mcap]||0));
+  RPICK=new Set(RLIST.slice(0, RLIST.length<=40? RLIST.length : 30));
+  if(!$('rd-title').value) $('rd-title').value='Global Equity Research';
+  $('rd-sub').textContent='Uses the filters and investors set on the page. '+(RLIST.length>40? 'More than 40 companies pass, so the 30 with the highest scores are ticked. Change that below.' : 'Every company that passes is ticked. Untick any you want to leave out.');
+  $('rd-stat').textContent=''; drawReportList(); $('rd').showModal();
+}
+function drawReportList(){
+  $('rd-list').innerHTML=RLIST.slice(0,500).map((r,i)=>{ const d=deepCard(r);
+    return '<label><input class="box" type="checkbox" data-i="'+i+'"'+(RPICK.has(r)?' checked':'')+'><b>'+esc(r[IX.sym])+'</b><span>'+esc(r[IX.name]||'')+'</span><span class="h6">'+esc(r[IX.ctry]||'')
+      +'</span><span class="num h6">'+(r[IX.mq]? nf0.format(r[IX.inv]||1)+' holder'+((r[IX.inv]||1)===1?'':'s') : '')+'</span><span class="num">'+(d&&isNum(d.s)? 'Score '+nf0.format(d.s) : '-')+'</span></label>'; }).join('');
+  countReport();
+}
+function countReport(){
+  const n=RPICK.size; $('rd-n').textContent=nf0.format(n)+' of '+nf0.format(RLIST.length)+' companies in the report'+(n>100? ', a large report takes longer' : '');
+  $('rd-pdf').disabled=$('rd-ppt').disabled=!n;
+}
+let WORLD=null;                         // medians of the whole universe, worked out once
+function worldMedians(){
+  if(WORLD) return WORLD; WORLD={};
+  for(const k of ['pe','fpe','roe','roic','om','fcfm','de','y1']){
+    const a=ROWS.map(r=>r[IX[k]]).filter(v=>isNum(v) && (!['pe','fpe'].includes(k) || v>0)).sort((x,y)=>x-y);
+    WORLD[k]=a.length? a[Math.floor(a.length/2)] : null; }
+  return WORLD;
+}
+function reportContext(nClosing){
+  const D=exportData(), rows=D.rows.filter((_,i)=>RPICK.has(cur[i])).map(r=>Object.assign({},r,{nmPct:r.nm}));
+  const f=FUN, steps=[{n:ROWS.length, t:'Every company in the universe', d:'Listed companies worldwide'}];
+  const put=(n,t,d)=>{ if(n!==steps[steps.length-1].n) steps.push({n,t,d}); };
+  const mk=S.us&&S.non? 'US and international' : S.us? 'US companies' : 'International companies';
+  put(f.scope, 'Chosen sectors and markets', selectionLabel()+', '+mk+(S.q.trim()? ', matching "'+S.q.trim()+'"' : ''));
+  put(f.held, 'Marquee ownership', S.mgrs.length? 'Held by '+(S.mgrs.length===1? S.mgrs[0] : (S.mgrMode==='all'? 'all ' : 'at least one ')+'of the '+S.mgrs.length+' chosen investors') : 'Held by at least one marquee investor');
+  put(f.pool, 'Operating companies only', 'Investment funds taken out');
+  put(f.val, 'Valuation', 'A price to earnings ratio at or below the level set for its peers');
+  put(f.ret, 'Profitability', 'Returns on capital and margins, including free cash flow');
+  put(f.bal, 'Balance sheet and quality', 'Debt, liquidity, interest cover, quality scores and size');
+  put(f.pass, 'Complete figures', 'Enough of the figures reported, including the core ones');
+  put(cur.length, 'Price trend', 'Stage: '+[...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', '));
+  const beat=50-S.loosen, same=S.preset!=='tuned';
+  const ruleNote=(same? 'The same rules apply to every sector.' : S.lens==='both'&&lensOn()? 'Sector levels are shown. A company also had to clear the same rule set at the level of its own industry.'
+      : lensOn()? 'Each company was judged on its own industry. The sector levels are shown as a guide.' : 'Each company was judged on the rules of its own sector.')
+    + (S.loosen? ' Most levels sit where a company beats '+beat+'% of its peers.' : ' Most levels are the median of the peer group.');
+  return { rows, meta:D.meta, universe:{n:ROWS.length, med:worldMedians()}, nManagers:DATA.managers.length, nClosing:nClosing||13,
+    funnel:{steps, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
+    monthYear:new Date(DATA.stamp.iso+'T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),
+    opt:{ title:$('rd-title').value.trim()||'Global Equity Research', client:$('rd-client').value.trim(), profiles:$('rd-prof').checked, firm:$('rd-firm').checked, opinion:$('rd-op').checked,
+      ruleNote, blankNote:S.strict? 'A company with any of these figures missing was left out.' : 'A company could miss some figures, as long as at least '+Math.round(DATA.minCoverage*100)+'% of them were reported.' } };
+}
+async function makeReport(btn,kind){
+  const st=$('rd-stat'), label=btn.textContent; st.className='xstat'; st.textContent='Writing the report...'; $('rd-pdf').disabled=$('rd-ppt').disabled=true; btn.textContent='Preparing...';
+  try{
+    await new Promise(r=>setTimeout(r,30));         // lets the message show before the work starts
+    const [lib,close,merge]=await Promise.all(kind==='pdf'? [loadLib('jspdf'),loadLib('MICS_closing_pdf'),loadLib('PDFLib')] : [loadLib('PptxGenJS'),loadLib('MICS_closing_pptx')]);
+    const book=RP.build(reportContext(close.count));
+    const blob=kind==='pdf'? await RP.toPdf(lib.jsPDF, book, merge, close) : await pptxBlob(RP.toPptx(lib, book), z=>RP.addClosing(z, close, book));
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='MICS_'+(book.title.replace(/[^A-Za-z0-9]+/g,'_').replace(/^_|_$/g,'')||'Equity_Research')+'_'+DATA.stamp.iso+'.'+kind;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    st.textContent='Saved, '+book.pages.length+' pages ('+(blob.size/1048576).toFixed(1)+' MB).';
+  } catch(e){ console.error(e); st.className='xstat err'; st.textContent=e.message||String(e); }
+  finally{ btn.textContent=label; countReport(); }
 }
 function downloadCsv(){
   const head=['Ticker','Company','Sector','Country','Market cap (USD)','P/E','Fwd P/E','ROE %','ROA %','ROIC %',
@@ -4232,7 +4393,7 @@ function rulesSig(){
   return String(h);
 }
 function save(){
-  try{ localStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgr:S.mgr, preset:S.preset,
+  try{ localStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgrs:S.mgrs, mgrMode:S.mgrMode, preset:S.preset,
     per:S.per, strict:S.strict, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length})); }catch(e){}
 }
@@ -4240,7 +4401,7 @@ function restore(){
   try{
     const o=JSON.parse(localStorage.getItem(STORE)||'null');
     if(!o || o.nsec!==SEC.length) return false;
-    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgr:DATA.managers.includes(o.mgr)? o.mgr : '', preset:o.preset, per:o.per, strict:o.strict,
+    Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgrs:(o.mgrs||(o.mgr?[o.mgr]:[])).filter(n=>DATA.managers.includes(n)), mgrMode:o.mgrMode==='all'?'all':'any', preset:o.preset, per:o.per, strict:o.strict,
       loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
     if(o.sig!==rulesSig()){ S.loosen=0; resetRules(); }   // the rules were rebuilt since this was saved
@@ -4248,14 +4409,14 @@ function restore(){
   }catch(e){ return false; }
 }
 function defaults(){
-  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, mgr:'', q:'',
+  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, mgrs:[], mgrMode:'any', q:'',
     preset:DATA.mode, per:DATA.perSector, strict:DATA.blankFails, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
     lens:'both', indOff:new Set(), momOn:false, early:3, stages:new Set(['early']), sigs:new Set(SIGS.map(s=>s.k))});
   resetRules();
   ROWS.forEach(r=>{ delete r._sig; });
 }
 function syncControls(){
-  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('m-mgr').value=S.mgr; $('q').value=S.q;
+  $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
   document.querySelectorAll('input[name=preset]').forEach(r=>r.checked=r.value===S.preset);
   $('per').checked=S.per; $('strict').checked=S.strict; $('s-rng').value=S.loosen;
   $('per-page').value=String(S.perPage);
@@ -4269,7 +4430,7 @@ function init(){
   if(DATA.deepUrl){ const l=$('idx-link'); l.href=DATA.deepUrl+'/?view=indexes'; l.hidden=false; }
   if(DATA.deepUrl) $('hint').textContent='Click a ticker to open its full analysis. Click a column heading to sort. Exports always contain every company that passes, not only this page.';
   buildSectors(); buildCriteria(); buildMomentum();
-  $('m-mgr').innerHTML='<option value="">Held by: any superinvestor</option>'+DATA.managers.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+  $('m-mgr').innerHTML='<option value="">Add a superinvestor...</option>'+DATA.managers.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
   $('m-mgr').hidden=!DATA.managers.length;
   if(!restore()) defaults();
   lastRuleKey=ruleKey();
@@ -4280,7 +4441,9 @@ function init(){
   document.querySelectorAll('input[name=lens]').forEach(x=>x.onchange=e=>{ S.lens=e.target.value; lastRuleKey=null; changed(true); });
   $('m-us').onchange=e=>{ S.us=e.target.checked; changed(); };
   $('m-non').onchange=e=>{ S.non=e.target.checked; changed(); };
-  $('m-mgr').onchange=e=>{ S.mgr=e.target.value; changed(); };
+  $('m-mgr').onchange=e=>{ const n=e.target.value; e.target.value=''; if(n && !S.mgrs.includes(n)){ S.mgrs.push(n); changed(); } };
+  $('mgr-list').onclick=e=>{ const b=e.target.closest('button'); if(b){ S.mgrs.splice(+b.dataset.i,1); changed(); } };
+  document.querySelectorAll('input[name=mgrmode]').forEach(x=>x.onchange=e=>{ S.mgrMode=e.target.value; changed(); });
   $('tbody').onclick=e=>{ const b=e.target.closest('.hb'); if(b) openHolders(ROWS[+b.dataset.r]); };
   $('hd-close').onclick=()=>$('hd').close();
   $('m-mq').onchange=e=>{ S.mq=e.target.checked; changed(); };
@@ -4306,6 +4469,7 @@ function init(){
   $('xl').onclick=e=>doExport(e.currentTarget,'xl');
   $('pp').onclick=e=>doExport(e.currentTarget,'pp');
   $('csv').onclick=downloadCsv;
+  initReport();
 }
 
 /*EXPORT_START*/
@@ -5049,6 +5213,7 @@ const XP = (() => {
   return { workbook, deck, bySector, sectorStats };
 })();
 /*EXPORT_END*/
+/*__REPORT__*/
 /*__BOOT__*/
 </script></body></html>
 """
