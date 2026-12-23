@@ -73,7 +73,7 @@ That combined list says how many managers hold a stock, not who. The build there
 Each Dataroma holding is matched to a company in the export in this order. Fuzzy name matching is deliberately not used, because short legal names produce false matches.
 
 1. Verified alias: a hand-checked list for ADRs and other share classes, for example TSM to 2330 in Taiwan.
-2. Exact ticker. If the ticker exists on several exchanges, the listing priced within 2% of the Dataroma quote wins, then the US listing, then the largest market cap.
+2. Exact ticker. A listing outside the US counts only if the company names also agree, or it trades in US dollars at the price Dataroma quotes, because foreign companies reuse US tickers. If the ticker exists on several exchanges, the listing priced within 2% of the Dataroma quote wins, then the US listing, then the largest market cap.
 3. Ticker variant: a legacy -OLD suffix removed, or dot and underscore swapped.
 4. Company name, after removing legal suffixes such as Inc, Ltd, Holdings and class labels.
 
