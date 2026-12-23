@@ -51,6 +51,7 @@ const RP = (() => {
   const agrees = (r, t) => { const k = SAYS.find(x => x[0].test(t)), good = /better than|best quarter/.test(t), bad = /worse than|worst quarter/.test(t); if (!k || (!good && !bad)) return true;
     const v = r[k[1]], m = (r.med || {})[k[2]]; if (!ok(v) || !ok(m)) return true; const up = k[3] > 0 ? v >= m : v <= m && v >= 0; return good ? up : !up || v === m; };
   const pos = v => !ok(v) ? '-' : v < 0.05 ? '<0.1%' : F.pct(v);       // a position too small to round up is still a position
+  const fitRow = (n, room, max) => Math.min(max, Math.floor(room / Math.max(1, n) * 1000) / 1000);   // rows close up a little before a table needs a second page
   const paged = (n, max) => Math.ceil(n / Math.ceil(n / max));         // even pages, never one or two rows alone at the end
   const isUS = r => r.ctry === 'United States';
   function shortName(n) {
@@ -62,7 +63,8 @@ const RP = (() => {
   const mgr = n => { const i = n.indexOf(' - '); return i < 0 ? { who: n, firm: '' } : { who: n.slice(0, i), firm: n.slice(i + 3) }; };
   const inv = r => r.mq ? Math.max(r.inv || 0, (r.hs || []).length, 1) : 0;
   const REGION = {};
-  [['Americas outside the US', 'Canada,Brazil,Mexico,Chile,Colombia,Peru,Argentina,Uruguay,Panama,Bermuda,Cayman Islands,Puerto Rico,Bahamas,British Virgin Islands,Costa Rica'],
+  [['Americas outside the US', 'Canada,Brazil,Mexico,Chile,Colombia,Peru,Argentina,Uruguay,Panama,Puerto Rico,Costa Rica'],
+   ['Registered offshore', 'Bermuda,Cayman Islands,British Virgin Islands,Bahamas'],
    ['Europe', 'United Kingdom,Ireland,Germany,France,Netherlands,Switzerland,Sweden,Norway,Denmark,Finland,Belgium,Luxembourg,Spain,Italy,Austria,Portugal,Greece,Poland,Czech Republic,Hungary,Iceland,Jersey,Guernsey,Isle of Man,Monaco,Cyprus,Malta,Romania,Bulgaria,Croatia,Slovenia,Estonia,Latvia,Lithuania,Serbia,Liechtenstein,Faroe Islands,Gibraltar'],
    ['Asia Pacific', 'Japan,China,Hong Kong,Taiwan,South Korea,India,Singapore,Australia,New Zealand,Indonesia,Malaysia,Thailand,Philippines,Vietnam,Pakistan,Bangladesh,Sri Lanka,Macau,Kazakhstan'],
    ['Middle East and Africa', 'Israel,Saudi Arabia,United Arab Emirates,Qatar,Kuwait,Bahrain,Oman,Jordan,Egypt,South Africa,Nigeria,Kenya,Morocco,Tunisia,Turkey,Mauritius,Türkiye,Ghana']]
@@ -189,10 +191,10 @@ const RP = (() => {
     };
     const bars = (p, items, x, y, w, o = {}) => {
       const lab = o.lab || 2.3, step = o.step || 0.36, max = Math.max(...items.map(i => i[1]), 1), bw = w - lab - 0.75;
-      items.forEach(([n, v, t], i) => { const yy = y + i * step, h = step * 0.62;
-        p.text(cut(n, lab - 0.1, 11), x, yy, lab - 0.1, h, { size: 11, a: 'right', v: 'mid' });
+      items.forEach(([n, v, t], i) => { const yy = y + i * step, h = step * (step < 0.3 ? 0.74 : 0.62);
+        p.text(cut(n, lab - 0.1, step < 0.24 ? 10 : 11), x, yy, lab - 0.1, h, { size: step < 0.24 ? 10 : 11, a: 'right', v: 'mid' });
         p.rect(x + lab, yy, bw, h, SAND).rect(x + lab, yy, bw * v / max, h, i < 3 ? NAVY : TAN);
-        p.text(t || F.int(v), x + lab + bw + 0.1, yy, 0.8, h, { size: 11, b: true, v: 'mid' }); });
+        p.text(t || F.int(v), x + lab + bw + 0.1, yy, 0.8, h, { size: step < 0.24 ? 10 : 11, b: true, v: 'mid' }); });
       return y + items.length * step;
     };
 
@@ -238,17 +240,16 @@ const RP = (() => {
        held.length ? [F.int(inv(mostHeld[0])), tie.length > 1 ? 'Most marquee holders of one name' : `Most holders of one name (${mostHeld[0].nm})`] : [F.sgn(med('y1')), 'Median one year return']]
         .forEach(([v, l], i) => { p.text(v, bx + 0.3, 2.02 + i * 0.91, 4, 0.46, { size: 24, b: true, c: NAVY }); p.text(l, bx + 0.3, 2.47 + i * 0.91, bw - 0.5, 0.25, { size: 12 }); }); }
 
-    // ---- 4. highest ranked
-    const solid = ranked.filter(r => ok(r.dScore) && !odd(r) && (r.dCov || 0) >= 80);
-    if (solid.length >= 2) { const top = solid.slice(0, 10);
-      const p = add('Highest ranked', `The ${nw(top.length)} highest scores in the list`, 'MICS score out of 100. Each figure is scored against the company\u2019s own sector, so 50 is a typical company in that sector.');
-      section('Highest ranked', 'The strongest scores and the main reason for each');
-      p.table([{ h: '', w: 0.4, a: 'right' }, { h: 'Company', w: 2.75 }, { h: 'Sector', w: 1.95 }, { h: 'Country', w: 1.4 }, { h: 'Score', w: 0.65, a: 'right' },
-        { h: 'P/E', w: 0.7, a: 'right' }, { h: 'Holders', w: 0.75, a: 'right' }, { h: 'What stands out', w: 3.533 }],
-        top.map((r, i) => [String(i + 1), { s: label(r), b: true }, r.sector, r.ctry || '-', { s: F.int(r.dScore), b: true }, F.x(r.pe), inv(r) ? String(inv(r)) : '-',
-          (r.whyList || [])[0] ? r.whyList[0].txt + ', ' + r.whyList[0].where : '-']), X0, 1.78, { rowH: 0.42, size: 11 });
-      const out = N - solid.length;
-      if (out) p.text(`${Cap(nw(out))} ${pl(out, 'name is', 'names are')} left out of this ranking because a figure looks distorted by one-off items, or less than 80% of the figures were reported. ${pl(out, 'It stays', 'They stay')} in the rest of the report.`, X0, 6.45, CW, 0.4, { size: 10.5 }); }
+    // ---- 4. every company, ranked
+    if (N >= 2) { const per = paged(N, 22), partial = r => ok(r.dScore) && (r.dCov || 0) < 80, note = ranked.some(r => odd(r) || partial(r) || !ok(r.dScore));
+      for (let i = 0; i < N; i += per) { const T = ranked.slice(i, i + per), p = add('Ranking', N <= 10 ? `The ${nw(N)} companies, ranked` : `All ${F.int(N)} companies, ranked`, `MICS score out of 100, against each company\u2019s own sector. 50 is a typical company.${N > per ? ` Page ${i / per + 1} of ${Math.ceil(N / per)}.` : ''}`);
+        if (!i) section('Ranking', `All ${F.int(N)} companies by score, with the main reason for each`);
+        const rowH = fitRow(T.length, 4.5, 0.4);
+        p.table([{ h: '', w: 0.4, a: 'right' }, { h: 'Company', w: 2.75 }, { h: 'Sector', w: 1.95 }, { h: 'Country', w: 1.4 }, { h: 'Score', w: 0.65, a: 'right' },
+          { h: 'P/E', w: 0.7, a: 'right' }, { h: 'Holders', w: 0.75, a: 'right' }, { h: 'What stands out', w: 3.533 }],
+          T.map((r, k) => [String(i + k + 1), { s: label(r) + (odd(r) || partial(r) ? ' *' : ''), b: true }, r.sector, r.ctry || '-', { s: F.int(r.dScore), b: true }, F.x(r.pe), inv(r) ? String(inv(r)) : '-',
+            (r.whyList || [])[0] ? r.whyList[0].txt + ', ' + r.whyList[0].where : '-']), X0, 1.72, { rowH, headH: 0.3, size: rowH < 0.26 ? 10 : 11 });
+        if (note) p.text('* Read this score with care: a figure looks distorted by one-off items, or less than 80% of the figures were reported.', X0, 6.66, CW, 0.22, { size: 10 }); } }
 
     // ---- 5. funnel
     { const p = add('Selection', 'From the whole market to this list', null, true);
@@ -307,8 +308,8 @@ const RP = (() => {
           X0, 1.78, { rowH: 0.36, headH: 0.5, size: 10.5 }); }
 
       // depth of ownership
-      { const T = mostHeld.slice(0, 12), one = held.filter(r => inv(r) === 1).length, p = add('Marquee investors', 'How widely each company is held', 'Number of marquee investors holding each company.');
-        bars(p, T.map(r => [label(r), inv(r)]), X0, 1.85, 7.2, { lab: 2.9, step: 0.4 });
+      { const T = mostHeld.slice(0, 24), one = held.filter(r => inv(r) === 1).length, p = add('Marquee investors', 'How widely each company is held', `Number of marquee investors holding each company.${held.length > T.length ? ` The ${T.length} most widely held of ${held.length} are shown.` : ''}`);
+        bars(p, T.map(r => [label(r), inv(r)]), X0, 1.85, 7.2, { lab: 2.9, step: fitRow(T.length, 4.95, 0.4) });
         const conv = []; invs.forEach((h, n) => h.forEach(x => { if (ok(x.pct)) conv.push({ n, ...x }); })); conv.sort((a, b) => b.pct - a.pct);
         p.text('The biggest single commitments', 8.3, 1.8, 4.4, 0.3, { size: 14, b: true, c: NAVY });
         p.table([{ h: 'Investor', w: 2.35 }, { h: 'Company', w: 0.95 }, { h: '% of portfolio', w: 1.133, a: 'right' }],
@@ -318,13 +319,13 @@ const RP = (() => {
 
       // matrix
       { const colsI = (first.length >= 8 ? first : show).slice(0, 10).map(([n]) => n);
-        const RR = mostHeld.filter(r => (r.hs || []).some(h => colsI.includes(h.name))), per2 = paged(RR.length, 15);
+        const RR = mostHeld, others = r => Math.max(0, inv(r) - (r.hs || []).filter(h => colsI.includes(h.name)).length), per2 = paged(RR.length, 22);
         if (colsI.length > 1 && RR.length > 1) for (let i = 0; i < RR.length; i += per2) {
-          const p = add('Marquee investors', 'Who holds what', `Share of each investor\u2019s own portfolio. A darker cell is a larger commitment. An empty cell means no reported holding.${RR.length > per2 ? ` Page ${i / per2 + 1} of ${Math.ceil(RR.length / per2)}.` : ''}`);
-          const cw = Math.min(1.1, (CW - 2.9) / colsI.length);
-          p.table([{ h: 'Company', w: 2.9 }].concat(colsI.map(n => ({ h: mgr(n).who, w: cw, a: 'center' }))),
+          const p = add('Marquee investors', 'Who holds what', `Share of each investor\u2019s own portfolio. A darker cell is a larger commitment. An empty cell means no reported holding. The last column counts investors not shown here.${RR.length > per2 ? ` Page ${i / per2 + 1} of ${Math.ceil(RR.length / per2)}.` : ''}`);
+          const cw = Math.min(1.1, (CW - 2.9) / (colsI.length + 1));
+          p.table([{ h: 'Company', w: 2.9 }].concat(colsI.map(n => ({ h: mgr(n).who, w: cw, a: 'center' })), [{ h: 'Other holders', w: cw, a: 'center' }]),
             RR.slice(i, i + per2).map(r => [{ s: label(r), b: true }].concat(colsI.map(n => { const h = (r.hs || []).find(x => x.name === n); if (!h) return '';
-              const v = h.pct || 0; return { s: pos(h.pct), f: v >= 5 ? NAVY : v >= 2 ? TAN : TAN2, c: v >= 5 ? WHITE : INK, b: v >= 5 }; }))), X0, 1.78, { rowH: 0.295, headH: 0.52, size: 10, headSize: 9, plain: true }); } }
+              const v = h.pct || 0; return { s: pos(h.pct), f: v >= 5 ? NAVY : v >= 2 ? TAN : TAN2, c: v >= 5 ? WHITE : INK, b: v >= 5 }; }), [others(r) ? '+' + others(r) : ''])), X0, 1.78, { rowH: fitRow(Math.min(per2, RR.length), 4.5, 0.295), headH: 0.52, size: 10, headSize: 9, plain: true }); } }
     }
 
     // ---- 9. quality against momentum
@@ -336,10 +337,11 @@ const RP = (() => {
         const xs = D.map(r => r.y1), ys = D.map(r => r.roe), step = v => v > 150 ? 100 : v > 80 ? 50 : v > 40 ? 20 : 10;
         let xa = Math.min(0, q(xs, 0.04)), xb = Math.max(20, q(xs, 0.94)), yb = Math.max(20, q(ys, 0.94)), ya = Math.min(0, q(ys, 0.04));
         const sx = step(xb - xa), sy = step(yb - ya); xa = Math.floor(xa / sx) * sx; xb = Math.ceil(xb / sx) * sx; ya = Math.floor(ya / sy) * sy; yb = Math.ceil(yb / sy) * sy;
-        const gx = X0 + 0.65, gy = 1.85, gw = CW - 0.75, gh = 4.3;
+        const gx = X0 + 0.65, gy = 2.0, gw = CW - 0.75, gh = 3.98;
         const X = v => gx + gw * (Math.min(xb, Math.max(xa, v)) - xa) / (xb - xa), Y = v => gy + gh * (1 - (Math.min(yb, Math.max(ya, v)) - ya) / (yb - ya));
         for (let v = xa; v <= xb + 1e-6; v += sx) { p.line(X(v), gy, X(v), gy + gh, GRID, 0.75); p.text((v > 0 ? '+' : '') + v + '%', X(v) - 0.4, gy + gh + 0.05, 0.8, 0.2, { size: 10, a: 'center' }); }
         for (let v = ya; v <= yb + 1e-6; v += sy) { p.line(gx, Y(v), gx + gw, Y(v), GRID, 0.75); p.text(v + '%', X0, Y(v) - 0.1, 0.55, 0.2, { size: 10, a: 'right' }); }
+        p.text('Return on equity (%), up is more profitable', X0, 1.68, 5, 0.22, { size: 11, b: true }).text('One year price return (%), right is stronger', gx, gy + gh + 0.25, gw, 0.22, { size: 11, b: true, a: 'center' });
         const mx = median(xs), my = median(ys); p.line(X(mx), gy, X(mx), gy + gh, NAVY, 0.75, true).line(gx, Y(my), gx + gw, Y(my), NAVY, 0.75, true);
         const rad = r => 0.075 + 0.035 * Math.sqrt(inv(r)), boxes = D.map(r => [X(r.y1) - rad(r), Y(r.roe) - rad(r), X(r.y1) + rad(r), Y(r.roe) + rad(r)]);
         D.slice().sort((a, b) => inv(b) - inv(a)).forEach(r => p.dot(X(r.y1), Y(r.roe), rad(r), isUS(r) ? NAVY : TAN, 0.88));
@@ -347,7 +349,7 @@ const RP = (() => {
         D.slice().sort((a, b) => inv(b) - inv(a) || (b.dScore || 0) - (a.dScore || 0)).forEach(r => {
           const off = r.y1 > xb || r.y1 < xa ? ' ' + F.sgn(r.y1) : r.roe > yb || r.roe < ya ? ' ROE ' + F.pct(r.roe) : '', t = r.sym + off, w = strW(t, true, 9.5) + 0.05, h = 0.16, cx = X(r.y1), cy = Y(r.roe), R = rad(r);
           for (const [x, y] of [[cx + R + 0.02, cy - h / 2], [cx - R - w - 0.02, cy - h / 2], [cx - w / 2, cy - R - h], [cx - w / 2, cy + R]]) {
-            const b = [x, y, x + w, y + h]; if (x < gx || x + w > gx + gw + 0.08 || y < gy - 0.18 || y + h > gy + gh || hit(b)) continue;
+            const b = [x, y, x + w, y + h]; if (x < gx || x + w > gx + gw + 0.08 || y < gy - 0.08 || y + h > gy + gh || hit(b)) continue;
             boxes.push(b); p.text(t, x, y, w + 0.05, h, { size: 9.5, b: true, min: 9.5 }); return; }
           hidden++; });
         p.dot(gx + 0.1, 6.62, 0.075, NAVY).text('United States', gx + 0.25, 6.52, 1.2, 0.2, { size: 10.5 }).dot(gx + 1.5, 6.62, 0.075, TAN).text('Outside the US', gx + 1.65, 6.52, 1.3, 0.2, { size: 10.5 });
@@ -357,32 +359,32 @@ const RP = (() => {
     const rank = (k, dir) => { const a = rows.map(r => r[k]).filter(v => ok(v) && (k !== 'pe' || v > 0)).sort((x, y) => x - y);
       return v => !ok(v) || a.length < 3 ? null : (dir > 0 ? a.filter(x => x < v).length : a.filter(x => x > v).length) / (a.length - 1); };
     const shade = q => q === null ? {} : q >= 0.75 ? { f: NAVY, c: WHITE } : q >= 0.5 ? { f: TAN } : q >= 0.25 ? { f: TAN2 } : { f: SAND };
-    const PER = paged(N, 16);
+    const PER = paged(N, 22);
     { const H = [['P/E', 'pe', F.x, -1], ['ROE', 'roe', F.pct, 1], ['ROIC', 'roic', F.pct, 1], ['Op. margin', 'om', F.pct, 1], ['FCF margin', 'fcfm', F.pct, 1], ['Holders', '_h', v => v ? String(v) : '-', 1], ['1 year', 'y1', F.sgn, 1], ['Score', 'dScore', F.int, 1]];
       rows.forEach(r => { r._h = inv(r); }); const rk = H.map(h => rank(h[1], h[3]));
       for (let i = 0; i < N; i += PER) { const p = add('Comparison', 'Every company on the same measures', `Shaded within this list: the darkest quarter is the best quarter. For P/E, lower ranks better.${N > PER ? ` Page ${i / PER + 1} of ${Math.ceil(N / PER)}.` : ''}`);
         if (!toc.some(t => t.name.startsWith('Side'))) section('Side by side comparison', 'Profitability, price, cash, ownership and financial strength');
         p.table([{ h: 'Company', w: 3.333 }].concat(H.map(h => ({ h: h[0], w: 1.1, a: 'center' }))),
-          ranked.slice(i, i + PER).map(r => [{ s: label(r), b: true }].concat(H.map((h, j) => ({ s: h[2](r[h[1]]), ...shade(rk[j](r[h[1]])) })))), X0, 1.76, { rowH: 0.29, headH: 0.32, size: 10.5, plain: true }); } }
+          ranked.slice(i, i + PER).map(r => [{ s: label(r), b: true }].concat(H.map((h, j) => ({ s: h[2](r[h[1]]), ...shade(rk[j](r[h[1]])) })))), X0, 1.76, { rowH: fitRow(PER, 4.75, 0.29), headH: 0.32, size: 10.5, plain: true }); } }
     { const B = [['Interest cover', 'ic', F.x, 8, 4, 'int_cov_min'], ['Debt / equity', 'de', F.n2, -0.5, -1.5, 'de_max'], ['Current ratio', 'cr', F.n2, 1.5, 1, 'current_ratio_min'], ['FCF margin', 'fcfm', F.pct, 15, 5, 'fcf_margin_min'], ['Altman Z', 'az', F.n2, 3, 1.8, 'altman_min'], ['Piotroski', 'pf', v => ok(v) ? v + ' of 9' : '-', 7, 4, 'piotroski_min'], ['Strength', 'dF', F.int, 65, 45, null]];
       const band = (r, b) => { const v = r[b[1]]; if (!ok(v) || (b[5] && !uses(r, b[5]))) return {}; const s = b[3] < 0 ? (v < 0 ? 0 : v <= -b[3] ? 2 : v <= -b[4] ? 1 : 0) : v >= b[3] ? 2 : v >= b[4] ? 1 : 0;
         return s === 2 ? { f: NAVY, c: WHITE } : s ? { f: TAN2 } : { f: 'F4D9D5' }; };
       const R = ranked.slice().sort((a, b) => (ok(b.dF) ? b.dF : -1) - (ok(a.dF) ? a.dF : -1));
       for (let i = 0; i < N; i += PER) { const p = add('Comparison', 'Financial strength', `Dark is strong, tan is adequate, red is one to check. An unshaded figure is not used to judge that kind of business.${N > PER ? ` Page ${i / PER + 1} of ${Math.ceil(N / PER)}.` : ''}`);
         p.table([{ h: 'Company', w: 3.383 }].concat(B.map(b => ({ h: b[0], w: 1.25, a: 'center' }))),
-          R.slice(i, i + PER).map(r => [{ s: label(r), b: true }].concat(B.map(b => ({ s: b[2](r[b[1]]), ...band(r, b) })))), X0, 1.76, { rowH: 0.28, headH: 0.32, size: 10.5, plain: true });
+          R.slice(i, i + PER).map(r => [{ s: label(r), b: true }].concat(B.map(b => ({ s: b[2](r[b[1]]), ...band(r, b) })))), X0, 1.76, { rowH: fitRow(PER, 4.48, 0.28), headH: 0.32, size: 10.5, plain: true });
         p.text('Strong and adequate levels: interest cover 8x and 4x, debt to equity 0.5 and 1.5, current ratio 1.5 and 1.0, free cash flow margin 15% and 5%, Altman Z 3.0 and 1.8, Piotroski 7 and 4, strength score 65 and 45.', X0, 6.62, CW, 0.3, { size: 9.5 }); } }
 
     // ---- 11. cash and price
-    { const f = rows.filter(r => ok(r.fcfm) && uses(r, 'fcf_margin_min') && !(r.checks || []).some(c => /free cash/i.test(c))).sort((a, b) => b.fcfm - a.fcfm).slice(0, 12), y = rows.filter(r => ok(r.y1)).sort((a, b) => b.y1 - a.y1);
+    { const f = rows.filter(r => ok(r.fcfm) && uses(r, 'fcf_margin_min') && !(r.checks || []).some(c => /free cash/i.test(c)))  .sort((a, b) => b.fcfm - a.fcfm).slice(0, 24), y = rows.filter(r => ok(r.y1)).sort((a, b) => b.y1 - a.y1);
       if (y.length >= 3) { const p = add('Comparison', f.length >= 3 ? 'Cash generation and price moves' : 'Price moves');
         if (f.length >= 3) { p.text('Free cash flow as a share of sales', X0, 1.42, 5.8, 0.3, { size: 14, b: true, c: NAVY });
-          bars(p, f.filter(r => r.fcfm > 0).map(r => [label(r), r.fcfm, F.pct(r.fcfm)]), X0, 1.85, 5.8, { lab: 2.55, step: 0.38 }); }
-        const S = y.length <= 12 ? y : y.slice(0, 6).concat(y.slice(-6)), bx = f.length >= 3 ? 6.9 : X0, bw = X0 + CW - bx, mxv = Math.max(...S.map(r => Math.abs(r.y1)), 1), neg = S.some(r => r.y1 < 0), lab = 2.55, z = bx + lab + (neg ? (bw - lab) / 2 : 0.05), half = (neg ? (bw - lab) / 2 : bw - lab) - 0.75;
-        p.text(y.length <= 12 ? 'One year price return' : 'One year price return: six best and six weakest', bx, 1.42, bw, 0.3, { size: 14, b: true, c: NAVY });
-        S.forEach((r, i) => { const yy = 1.85 + i * 0.38, h = 0.24, w = half * Math.abs(r.y1) / mxv; p.text(cut(label(r), lab - 0.1, 11), bx, yy, lab - 0.1, h, { size: 11, a: 'right', v: 'mid' });
-          p.rect(r.y1 >= 0 ? z : z - w, yy, w, h, r.y1 >= 0 ? NAVY : TAN); p.text(F.sgn(r.y1), r.y1 >= 0 ? z + w + 0.07 : z - w - 0.77, yy, 0.7, h, { size: 11, b: true, v: 'mid', a: r.y1 >= 0 ? 'left' : 'right' }); });
-        p.line(z, 1.8, z, 1.85 + S.length * 0.38, NAVY, 0.75);
+          bars(p, f.map(r => [label(r), Math.max(0, r.fcfm), F.pct(r.fcfm)]), X0, 1.85, 5.8, { lab: 2.55, step: fitRow(f.length, 4.6, 0.38) }); }
+        const S = y.length <= 24 ? y : y.slice(0, 12).concat(y.slice(-12)), st = fitRow(S.length, 4.6, 0.38), sz = st < 0.24 ? 10 : 11, bx = f.length >= 3 ? 6.9 : X0, bw = X0 + CW - bx, mxv = Math.max(...S.map(r => Math.abs(r.y1)), 1), neg = S.some(r => r.y1 < 0), lab = 2.55, z = bx + lab + (neg ? (bw - lab) / 2 : 0.05), half = (neg ? (bw - lab) / 2 : bw - lab) - 0.75;
+        p.text(y.length <= 24 ? 'One year price return' : 'One year price return: twelve best and twelve weakest', bx, 1.42, bw, 0.3, { size: 14, b: true, c: NAVY });
+        S.forEach((r, i) => { const yy = 1.85 + i * st, h = st * (st < 0.3 ? 0.74 : 0.62), w = half * Math.abs(r.y1) / mxv; p.text(cut(label(r), lab - 0.1, sz), bx, yy, lab - 0.1, h, { size: sz, a: 'right', v: 'mid' });
+          p.rect(r.y1 >= 0 ? z : z - w, yy, w, h, r.y1 >= 0 ? NAVY : TAN); p.text(F.sgn(r.y1), r.y1 >= 0 ? z + w + 0.07 : z - w - 0.77, yy, 0.7, h, { size: sz, b: true, v: 'mid', a: r.y1 >= 0 ? 'left' : 'right' }); });
+        p.line(z, 1.8, z, 1.85 + S.length * st, NAVY, 0.75);
         p.text('Free cash flow leaves out companies where the measure does not apply, such as banks and insurers. Price returns are in local currency and exclude dividends.', X0, 6.58, CW, 0.25, { size: 10.5 }); } }
 
     // ---- 12. the companies, US then the rest
@@ -396,12 +398,12 @@ const RP = (() => {
       divider(eyebrow, title, note, [[F.int(L.length), pl(L.length, 'company', 'companies')], [F.int(by(L, r => r.sector).length), pl(by(L, r => r.sector).length, 'sector')], [F.int(L.filter(r => r.mq).length), 'held by marquee investors']]);
       section(title, `${F.int(L.length)} ${pl(L.length, 'company', 'companies')} with their key figures`);
       const lines = []; orderG.forEach(g => { const S = L.filter(r => groupOf(r) === g).sort((a, b) => (b.mcap || 0) - (a.mcap || 0)); if (S.length) { lines.push({ band: g, n: S.length }); S.forEach(r => lines.push(r)); } });
-      const per = paged(lines.length + 3, 17), chunks = []; let c = [], g = null;
+      const per = lines.length <= 18 ? 18 : paged(lines.length + 2, 18), chunks = []; let c = [], g = null;
       lines.forEach((l, i) => { if (l.band) g = l; if (c.length >= per || (l.band && c.length >= per - 1)) { chunks.push(c); c = l.band ? [] : [{ band: g.band + ', continued' }]; } c.push(l); }); chunks.push(c);
       chunks.forEach((ch, i) => { const p = add(eyebrow, title, chunks.length > 1 ? `Largest first within each group. Page ${i + 1} of ${chunks.length}.` : 'Largest first within each group.');
         const cols = [{ h: 'Ticker', w: 0.85 }, { h: 'Company', w: 2.35 }, ...mid.map(x => ({ h: x[0], w: x[2] })), { h: 'Mkt value', w: 0.85, a: 'right' }, { h: 'P/E', w: 0.65, a: 'right' }, { h: 'ROE', w: 0.7, a: 'right' }, { h: 'ROIC', w: 0.7, a: 'right' }, { h: 'Net mgn', w: 0.75, a: 'right' }, { h: 'FCF mgn', w: 0.75, a: 'right' }, { h: '1 year', w: 0.8, a: 'right' }, { h: 'Holders', w: 0.7, a: 'right' }, { h: 'Score', w: 0.6, a: 'right' }];
         const used = cols.reduce((s, x) => s + x.w, 0); cols[1].w += CW - used;
-        const end = p.table(cols, ch.map(r => r.band ? { band: r.band } : [{ s: r.sym, b: true }, r.nm + (odd(r) ? ' *' : ''), ...mid.map(x => x[1](r)), F.usd(r.mcap), F.x(r.pe), F.pct(r.roe), F.pct(r.roic), F.pct(r.nm_), F.pct(r.fcfm), { s: F.sgn(r.y1), c: ok(r.y1) ? (r.y1 < 0 ? DOWN : UP) : INK, b: true }, inv(r) ? String(inv(r)) : '-', { s: F.int(r.dScore), b: true }]), X0, 1.76, { rowH: 0.27, headH: 0.32, size: 10 });
+        const end = p.table(cols, ch.map(r => r.band ? { band: r.band } : [{ s: r.sym, b: true }, r.nm + (odd(r) ? ' *' : ''), ...mid.map(x => x[1](r)), F.usd(r.mcap), F.x(r.pe), F.pct(r.roe), F.pct(r.roic), F.pct(r.nm_), F.pct(r.fcfm), { s: F.sgn(r.y1), c: ok(r.y1) ? (r.y1 < 0 ? DOWN : UP) : INK, b: true }, inv(r) ? String(inv(r)) : '-', { s: F.int(r.dScore), b: true }]), X0, 1.76, { rowH: chunks.length === 1 ? fitRow(ch.length, ch.some(r => !r.band && odd(r)) ? 3.68 : 3.92, 0.27) : 0.255, headH: 0.32, size: 10 });
         let y = end + 0.18; const star = ch.some(r => !r.band && odd(r));
         if (i === chunks.length - 1 && BOTTOM - y > 0.55) { p.text('Our read', X0, y, 1.2, 0.25, { size: 13, b: true, c: NAVY }); p.bullets(read(L), X0 + 1.25, y + 0.02, CW - 1.25, { size: 11.5, h: BOTTOM - y - (star ? 0.25 : 0), gap: 0.05 }); }
         if (star) p.text('* A reported figure looks distorted by one-off or investment items. See the company page.', X0, 6.68, CW, 0.22, { size: 9.5 }); }); };
@@ -409,7 +411,7 @@ const RP = (() => {
     const hasIndustry = r => r.ind || '-';
     market(us, 'United States', 'US companies', 'Companies registered in the United States, grouped by sector.', r => r.sector, m.sectorOrder, [['Industry', hasIndustry, 2.0]]);
     market(non, 'Outside the United States', 'International companies', 'Companies registered outside the United States, grouped by region. Many of them also trade in New York.', region,
-      ['Europe', 'Americas outside the US', 'Asia Pacific', 'Middle East and Africa', 'Other markets'], [['Country', r => r.ctry || '-', 1.15], ['Sector', r => r.sector.replace('Information Technology', 'Technology').replace('Communication Services', 'Communication').replace('Consumer Discretionary', 'Cons. Discretionary'), 1.3]]);
+      ['Europe', 'Americas outside the US', 'Asia Pacific', 'Middle East and Africa', 'Registered offshore', 'Other markets'], [['Country', r => r.ctry || '-', 1.15], ['Sector', r => r.sector.replace('Information Technology', 'Technology').replace('Communication Services', 'Communication').replace('Consumer Discretionary', 'Cons. Discretionary'), 1.3]]);
 
     // ---- 13. one page of research per company
     if (opt.profiles) {
