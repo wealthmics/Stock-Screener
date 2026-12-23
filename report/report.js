@@ -129,6 +129,7 @@ const RP = (() => {
       }
       return yy;
     }
+    chart(x, y, w, h, dates, series) { this.ops.push({ t: 'chart', x, y, w, h, dates, series }); return this; }
     table(cols, rows, x, y, o = {}) {
       this.ops.push({ t: 'table', cols, rows, x, y, rowH: o.rowH || 0.3, headH: o.headH || o.rowH || 0.32, size: o.size || 10.5,
         headSize: o.headSize || (o.size || 10.5) - 0.5, plain: o.plain });
@@ -140,14 +141,21 @@ const RP = (() => {
   function build(ctx) {
     const { rows, meta: m, opt } = ctx;
     const N = rows.length, U = ctx.universe, fun = ctx.funnel;
-    const month = ctx.monthYear;
+    const month = ctx.monthYear, live = ctx.live, nLive = rows.filter(r => r.deep).length;
     rows.forEach(r => { r.nm = shortName(r.name); // one decimal is enough for a reader
       // the scorecard measures P/E against every company in the sector, the tables against profitable
       // peers, so its P/E sentences can contradict the table; the page states P/E itself instead
       const pe = t => !/\ba P\/E of/i.test(t); r.dLifts = (r.dLifts || []).filter(pe); r.dDrags = (r.dDrags || []).filter(pe);
       // the same check for every other measure: a sentence that disagrees with the sector median on the page is dropped
       r.dLifts = r.dLifts.filter(t => agrees(r, t)); r.dDrags = r.dDrags.filter(t => agrees(r, t));
-      r.whyList = (r.whyList || []).map(x => ({ ...x, txt: exact(r, x.txt) })); r.closeTxt = exact(r, r.closeTxt || ''); });
+      // the page checks a margin only when the sector uses it. A company judged on its industry's rules can
+      // still show one that no operating business earns, so it is checked here as well, and never praised
+      const used = r.useKeysI || r.useKeys || [], seen = r.checks || [];
+      r.checks = seen.concat([['Operating margin', 'om', 'op_margin_min'], ['Net margin', 'nmPct', 'net_margin_min'], ['Free cash flow margin', 'fcfm', 'fcf_margin_min']]
+        .filter(([l, f, k]) => used.includes(k) && ok(r[f]) && Math.abs(r[f]) > 100 && !seen.some(c => c.startsWith(l))).map(([l, f]) => `${l} of ${r[f].toFixed(0)}% is not plausible`));
+      const wild = t => /(margin)[^\d-]*-?(\d+(\.\d+)?)%/i.test(t) && +t.match(/(\d+(\.\d+)?)%/)[1] > 100;
+      r.dLifts = r.dLifts.filter(t => !wild(t)); r.whyList = (r.whyList || []).filter(x => !wild(x.txt));
+      r.whyList = r.whyList.map(x => ({ ...x, txt: exact(r, x.txt) })); r.closeTxt = exact(r, r.closeTxt || ''); });
     const label = r => `${r.nm} (${r.sym})`;
     const odd = r => (r.checks || []).length > 0;
     const ranked = rows.slice().sort((a, b) => (ok(b.dScore) ? b.dScore : -1) - (ok(a.dScore) ? a.dScore : -1)
@@ -203,7 +211,7 @@ const RP = (() => {
       [[F.int(U.n), 'Companies screened'], [F.int(N), 'Companies in this report'], [`${us.length} / ${non.length}`, 'US / outside the US'],
        [F.int(sectors.length), pl(sectors.length, 'Sector')], [F.int(ctx.nManagers), 'Marquee investors tracked']]
         .forEach(([v, l], i) => { p.text(v, X0 + i * 2.45, 5.75, 2.35, 0.5, { size: 28, b: true }); p.text(l, X0 + i * 2.45, 6.28, 2.35, 0.3, { size: 12, c: TAN2 }); });
-      p.text(`Data as at ${m.asOf}`, X0, 6.95, 6, 0.25, { size: 10.5, c: TAN2 }); }
+      p.text(`Data as at ${m.asOf}${nLive ? `   |   Deep analysis run ${live.when}` : ''}`, X0, 6.95, 10, 0.25, { size: 10.5, c: TAN2 }); }
 
     // ---- 3. executive summary
     const mostHeld = held.slice().sort((a, b) => inv(b) - inv(a) || (b.mcap || 0) - (a.mcap || 0));
@@ -213,7 +221,7 @@ const RP = (() => {
     { const p = add('Executive summary', 'The report in one page');
       section('Executive summary', 'What was done, what it found and what to watch');
       const mm = U.med, P = [];
-      P.push(['What we did. ', `We started with ${F.int(U.n)} companies worldwide and kept those that clear our tests on price, profitability, balance sheet and cash. ${F.int(fun.passed)} ${pl(fun.passed, 'company', 'companies')} passed${N < fun.passed ? `, and ${N} of them ${pl(N, 'is', 'are')} covered here` : ''}: ${us.length} in the United States and ${non.length} elsewhere.`]);
+      P.push(['What we did. ', `We started with ${F.int(U.n)} companies worldwide and kept those that clear our tests on price, profitability, balance sheet and cash. ${F.int(fun.passed)} ${pl(fun.passed, 'company', 'companies')} passed${N < fun.passed ? `, and ${N} of them ${pl(N, 'is', 'are')} covered here` : ''}: ${us.length} in the United States and ${non.length} elsewhere.${nLive ? ` ${nLive === N ? (N === 1 ? 'It' : 'Each one') : `${Cap(nw(nLive))} of them`} then went through our full analysis of accounts, prices and risk.` : ''}`]);
       P.push(['What the list looks like. ', `The typical company here trades at ${F.x(med('pe'))} trailing earnings${ok(mm.pe) ? `, against ${F.x(mm.pe)} for the typical company worldwide` : ''}, and earns ${F.pct(med('roe'))} on equity${ok(mm.roe) ? `, against ${F.pct(mm.roe)}` : ''}. ${topS[0]} is the largest group with ${nw(topS[1])} ${pl(topS[1], 'name')}${sectors[1] ? `, followed by ${sectors[1][0]} with ${nw(sectors[1][1])}` : ''}.`]);
       if (held.length) P.push(['Who owns them. ', `${held.length === N ? (N === 1 ? 'It is' : 'Every one is') : Cap(nw(held.length)) + ' of the ' + N + (held.length === 1 ? ' is' : ' are')} held by at least one marquee investor. ${tie.length > 1 && inv(tie[0]) > 1 ? `${list(tie.slice(0, 4).map(r => r.nm))} are the most widely held, with ${nw(inv(tie[0]))} holders each` : `${mostHeld[0].nm} is the most widely held, with ${nw(inv(mostHeld[0]))} ${pl(inv(mostHeld[0]), 'holder')}${mostHeld[1] ? `, then ${mostHeld[1].nm} with ${nw(inv(mostHeld[1]))}` : ''}`}.`]);
       const best = ranked.filter(r => ok(r.dScore) && !odd(r) && (r.dCov || 0) >= 80).slice(0, 3);
@@ -405,19 +413,16 @@ const RP = (() => {
 
     // ---- 13. one page of research per company
     if (opt.profiles) {
-      divider('Company research', 'One page on each company', 'What the business is worth and earns, why it passed, what to watch, how it compares with its peers, how the price has moved and who owns it. Highest score first.', [[F.int(N), pl(N, 'company page')]]);
+      divider('Company research', 'One page on each company', nLive ? 'The case for each company on one page: score, value, peers and owners, with its annual accounts, price record and the checks on its numbers. Highest score first.'
+        : 'What the business is worth and earns, why it passed, what to watch, how it compares with its peers, how the price has moved and who owns it. Highest score first.', nLive ? [[F.int(N), pl(N, 'company', 'companies')], [F.int(nLive), 'with the full analysis']] : [[F.int(N), pl(N, 'company page')]]);
       section('Company research', `One page on each of the ${N} ${pl(N, 'company', 'companies')}`);
-      ranked.forEach(r => { r.page = pages.length + 1; profile(r); });
+      ranked.forEach(r => { r.page = pages.length + 1; (r.deep ? fullPage : profile)(r); });
     }
     function soften(c) { // the data checks, worded for a reader who is not running the screen
       const a = c.match(/^(.*) of (-?\d+)% is not plausible/); if (a) return `${a[1]} of ${a[2]}% probably includes one-off or investment items, so check the accounts`;
       if (/^A P\/E of/.test(c)) return c.replace('usually means', 'usually reflects'); return c; }
-    function profile(r) {
+    function caseFor(r) {
       const fin = !uses(r, 'roic_min'), im = r.imed || {}, sm = r.med || {}, h = r.hs || [], n = inv(r);
-      const p = add(`${r.sector}   |   ${r.ctry || ''}`, r.name || r.sym);
-      const facts = [['Ticker', r.sym], ['Industry', r.ind || '-'], ['Market value', F.usd(r.mcap)], ['Price', ok(r.px) ? grp(r.px, 2) + ' ' + (r.ccy || '') : '-'], ['Marquee holders', n ? String(n) : 'None']];
-      p.text(facts.flatMap(([k, v], i) => [{ s: (i ? '      ' : '') + k + '  ' }, { s: v, b: true }]), X0, 1.34, 9.9, 0.25, { size: 11.5 });
-      if (r.link) p.text('Open the live analysis', X0 + CW - 2, 1.34, 2, 0.25, { size: 11, a: 'right', b: true, c: NAVY2, link: r.link });
       // the case in words
       const k = fin ? 'roe' : 'roic', kn = fin ? 'equity' : 'invested capital', bits = [], useI = ok(im.pe) && r.ind;
       const peer = useI ? im : sm, pn = useI ? 'industry' : 'sector';
@@ -427,22 +432,35 @@ const RP = (() => {
       if (ok(r[k])) bits.push(`It earns ${F.pct(r[k])} on ${kn}${ok(peer[k]) ? `, against ${F.pct(peer[k])} for the ${pn} median` : ''}.`);
       const h0 = h[0]; if (n) bits.push(`${Cap(nw(n))} marquee ${pl(n, 'investor holds', 'investors hold')} it${h0 && ok(h0.pct) && h0.pct >= 0.05 ? `. The largest commitment is ${mgr(h0.name).who}, at ${F.pct(h0.pct)} of the portfolio` : ''}.`);
       if (ok(r.y1)) bits.push(`The price is ${r.y1 >= 0 ? 'up' : 'down'} ${F.pct(Math.abs(r.y1))} over one year.`);
+      return bits;
+    }
+    function reasons(r) {
+      const txt = s => String(s).replace(/superinvestors? tracked on Dataroma/, x => x.startsWith('superinvestors') ? 'marquee investors' : 'marquee investor').replace(/\.$/, '') + '.';
+      const why = (r.whyList || []).map(x => txt(x.txt + ', ' + x.where)); (r.dLifts || []).forEach(l => { const w = l.split(' of ')[0].toLowerCase();
+        const same = { 'return on invested capital': 'ROIC', 'operating margin': 'Op. margin', 'free cash flow margin': 'FCF margin', 'return on equity': 'ROE', 'return on assets': 'ROA', 'net margin': 'Net margin', 'interest cover': 'Interest cover', 'altman z': 'Altman Z', 'piotroski score': 'Piotroski F', 'debt to equity': 'Debt / equity', 'a p/e': 'P/E' }[w];
+        if (!same || !why.some(z => z.startsWith(same))) why.push(txt(l)); });
+      const cl = String(r.closeTxt || '').match(/^(.*?) \((?:industry )?bar (.*?)\)/), watch = (r.checks || []).map(c => txt(soften(c))).concat((r.dFlags || []).map(txt), (r.dDrags || []).filter(d => !/no clear trend/.test(d)).map(txt));
+      if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
+      return { why, watch };
+    }
+    function profile(r) {
+      const im = r.imed || {}, sm = r.med || {}, h = r.hs || [], n = inv(r), useI = ok(im.pe) && r.ind;
+      const p = add(`${r.sector}   |   ${r.ctry || ''}`, r.name || r.sym);
+      const facts = [['Ticker', r.sym], ['Industry', r.ind || '-'], ['Market value', F.usd(r.mcap)], ['Price', ok(r.px) ? grp(r.px, 2) + ' ' + (r.ccy || '') : '-'], ['Marquee holders', n ? String(n) : 'None']];
+      p.text(facts.flatMap(([k, v], i) => [{ s: (i ? '      ' : '') + k + '  ' }, { s: v, b: true }]), X0, 1.34, 9.9, 0.25, { size: 11.5 });
+      if (r.link) p.text('Open the live analysis', X0 + CW - 2, 1.34, 2, 0.25, { size: 11, a: 'right', b: true, c: NAVY2, link: r.link });
+      const bits = caseFor(r);
       p.text(bits.join(' '), X0, 1.72, CW, 0.78, { size: 12.5, lh: 1.3, min: 10.5 });
       // score
       const y1 = 2.68; p.rect(X0, y1, 3.35, 0.78, NAVY);
       p.text(ok(r.dScore) ? F.int(r.dScore) : 'n/a', X0 + 0.2, y1, 1.0, 0.78, { size: 30, b: true, c: WHITE, v: 'mid' });
-      p.text([{ s: 'MICS score', b: true }, { s: ok(r.dScore) ? '\nout of 100' + (opt.opinion && r.dOp ? `   |   ${r.dOp}` : '') + (ok(r.dCov) && r.dCov < 80 ? `, ${r.dCov}% of data` : '') : '\nNot scored' }], X0 + 1.2, y1, 2.1, 0.78, { size: 11.5, c: WHITE, v: 'mid' });
+      p.text([{ s: 'MICS score', b: true }, { s: ok(r.dScore) ? '\nout of 100' + (opt.opinion && r.dOp ? `   |   ${r.dOp}` : '') + (ok(r.dCov) && r.dCov < 80 ? `, ${r.dCov}% of data` : '') + (live && !r.deep ? ', screener data only' : '') : '\nNot scored' }], X0 + 1.2, y1, 2.1, 0.78, { size: 11.5, c: WHITE, v: 'mid' });
       [['Quality', r.dQ], ['Strength', r.dF], ['Valuation', r.dV], ['Momentum', r.dM], ['Signals', r.dG]].forEach(([l, v], i) => { const y = y1 + 0.9 + i * 0.235;
         p.text(l, X0, y, 0.95, 0.2, { size: 10.5, v: 'mid' }).rect(X0 + 1.0, y + 0.03, 1.85, 0.14, GRID); if (ok(v)) p.rect(X0 + 1.0, y + 0.03, 1.85 * Math.max(0, Math.min(100, v)) / 100, 0.14, v >= 65 ? NAVY : v >= 45 ? TAN : DOWN);
         p.text(ok(v) ? F.int(v) : 'n/a', X0 + 2.9, y, 0.45, 0.2, { size: 10.5, b: true, a: 'right', v: 'mid' }); });
-      const txt = s => String(s).replace(/superinvestors? tracked on Dataroma/, x => x.startsWith('superinvestors') ? 'marquee investors' : 'marquee investor').replace(/\.$/, '') + '.';
       const head = (t, x) => { p.text(t, x, y1, 4, 0.27, { size: 13.5, b: true, c: NAVY }); p.rect(x, y1 + 0.29, 0.55, 0.03, TAN); };
-      const why = (r.whyList || []).map(x => txt(x.txt + ', ' + x.where)); (r.dLifts || []).forEach(l => { const w = l.split(' of ')[0].toLowerCase();
-        const same = { 'return on invested capital': 'ROIC', 'operating margin': 'Op. margin', 'free cash flow margin': 'FCF margin', 'return on equity': 'ROE', 'return on assets': 'ROA', 'net margin': 'Net margin', 'interest cover': 'Interest cover', 'altman z': 'Altman Z', 'piotroski score': 'Piotroski F', 'debt to equity': 'Debt / equity', 'a p/e': 'P/E' }[w];
-        if (!same || !why.some(z => z.startsWith(same))) why.push(txt(l)); });
+      const { why, watch } = reasons(r);
       head('Why it passed', 4.3); p.bullets(why, 4.3, y1 + 0.42, 4.05, { size: 11, h: 1.68 });
-      const cl = String(r.closeTxt || '').match(/^(.*?) \((?:industry )?bar (.*?)\)/), watch = (r.checks || []).map(c => txt(soften(c))).concat((r.dFlags || []).map(txt), (r.dDrags || []).filter(d => !/no clear trend/.test(d)).map(txt));
-      if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
       head('What to watch', 8.68); p.bullets(watch.length ? watch : ['Nothing stands out in the figures we track.'], 8.68, y1 + 0.42, 4.05, { size: 11, h: 1.68, dot: DOWN });
       // peers
       const all = [['P/E', 'pe', F.x, 'pe_max', -1], ['ROIC', 'roic', F.pct, 'roic_min', 1], ['ROE', 'roe', F.pct, 'roe_min', 1], ['ROA', 'roa', F.pct, 'roa_min', 1], ['Gross mgn', 'gm', F.pct, 'gross_margin_min', 1], ['Op. mgn', 'om', F.pct, 'op_margin_min', 1], ['Net mgn', 'nm', F.pct, 'net_margin_min', 1], ['FCF mgn', 'fcfm', F.pct, 'fcf_margin_min', 1], ['Debt/eq.', 'de', F.n2, 'de_max', -1], ['Altman Z', 'az', F.n2, 'altman_min', 1]].filter(c => uses(r, c[3]));
@@ -459,6 +477,60 @@ const RP = (() => {
         if (n > lim) p.text(`And ${nw(n - Math.min(lim, h.length))} more.`, xh, y2 + 0.3 + 0.25 * (lim + 1) + 0.05, 4, 0.2, { size: 10 }); }
       else p.text(n ? 'Held, but the names of the holders are not available.' : 'No marquee investor we track reports a holding.', xh, y2 + 0.32, 4, 0.4, { size: 11 });
     }
+    // one page with everything, when the live deep analysis has been run
+    function fullPage(r) {
+      const D = r.deep, im = r.imed || {}, sm = r.med || {}, n = inv(r), useI = ok(im.pe) && r.ind, p = add(`${r.sector}   |   ${r.ctry || ''}`, r.name || r.sym);
+      const day = t => new Date(t + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), L = D.last;
+      const facts = [['Ticker', r.sym], ['Industry', cut(r.ind || '-', 2.1, 11)], ['Market value', F.usd(r.mcap)], L ? ['Close ' + day(L.date), `${grp(L.close, 2)} ${L.ccy || ''}`] : ['Price', ok(r.px) ? grp(r.px, 2) + ' ' + (r.ccy || '') : '-'], ['Marquee holders', n ? String(n) : 'None'], ['Analysed', D.when]];
+      p.text(facts.flatMap(([k, v], i) => [{ s: (i ? '     ' : '') + k + '  ' }, { s: v, b: true }]), X0, 1.33, 10.6, 0.22, { size: 11, min: 9.5 });
+      if (r.link) p.text('Open the live analysis', X0 + CW - 1.5, 1.33, 1.5, 0.22, { size: 10.5, a: 'right', b: true, c: NAVY2, link: r.link });
+      // the case, with the owners named here because there is no holder table on this page
+      const own = (r.hs || []).filter(h => ok(h.pct) && h.pct >= 0.05).slice(0, 3).map((h, i) => `${mgr(h.name).who} (${F.pct(h.pct)}${i ? '' : ' of portfolio'})`);
+      const bits = caseFor(r).filter(b => !/marquee invest|over one year\.$/.test(b)); if (n) bits.push(`${Cap(nw(n))} marquee ${pl(n, 'investor holds', 'investors hold')} it${own.length ? `${n === 1 ? ': ' : ', led by '}${list(own)}` : ''}.`);
+      p.text(bits.join(' '), X0, 1.63, CW, 0.62, { size: 11.5, lh: 1.25, min: 9.5 });
+      const h = (t, x, y) => p.text(t, x, y, 4.5, 0.25, { size: 12.5, b: true, c: NAVY }), gone = (t, x, y, w) => p.text(t, x, y, w, 0.5, { size: 10.5 }), S = { rowH: 0.205, headH: 0.23, size: 9.5, headSize: 9.5 };
+      // row one: score, reasons, chart
+      const y1 = 2.38; p.rect(X0, y1, 2.55, 0.6, NAVY).text(ok(r.dScore) ? F.int(r.dScore) : 'n/a', X0 + 0.15, y1, 0.8, 0.6, { size: 25, b: true, c: WHITE, v: 'mid' });
+      p.text([{ s: 'MICS score', b: true }, { s: ok(r.dScore) ? '\nout of 100' + (opt.opinion && r.dOp ? `  |  ${r.dOp}` : '') + (ok(r.dCov) && r.dCov < 80 ? `, ${r.dCov}% of data` : '') : '\nNot scored' }], X0 + 0.92, y1, 1.6, 0.6, { size: 10.5, c: WHITE, v: 'mid', min: 9 });
+      [['Quality', r.dQ], ['Strength', r.dF], ['Valuation', r.dV], ['Momentum', r.dM], ['Signals', r.dG]].forEach(([l, v], i) => { const y = y1 + 0.7 + i * 0.215;
+        p.text(l, X0, y, 0.85, 0.18, { size: 10, v: 'mid' }).rect(X0 + 0.87, y + 0.03, 1.3, 0.12, GRID); if (ok(v)) p.rect(X0 + 0.87, y + 0.03, 1.3 * Math.max(0, Math.min(100, v)) / 100, 0.12, v >= 65 ? NAVY : v >= 45 ? TAN : DOWN);
+        p.text(ok(v) ? F.int(v) : 'n/a', X0 + 2.15, y, 0.4, 0.18, { size: 10, b: true, a: 'right', v: 'mid' }); });
+      const { why, watch } = reasons(r), xW = 3.45, xC = 6.35, wB = 2.65;
+      h('Why it passed', xW, y1 - 0.03); p.rect(xW, y1 + 0.24, 0.5, 0.025, TAN); p.bullets(why.slice(0, 4), xW, y1 + 0.33, wB, { size: 10, h: 1.45, gap: 0.05 });
+      h('What to watch', xC, y1 - 0.03); p.rect(xC, y1 + 0.24, 0.5, 0.025, TAN); p.bullets(watch.length ? watch.slice(0, 4) : ['Nothing stands out in the figures we track.'], xC, y1 + 0.33, wB, { size: 10, h: 1.45, gap: 0.05, dot: DOWN });
+      const xG = 9.25, wG = X0 + CW - xG; h('Five years against the S&P 500', xG, y1 - 0.03);
+      if (D.chart && D.chart.dates.length > 10) { const s = [{ n: r.nm, v: D.chart.stock, c: NAVY }]; if (D.chart.bench) s.push({ n: 'S&P 500', v: D.chart.bench, c: TAN });
+        p.chart(xG, y1 + 0.22, wG, 1.4, D.chart.dates, s); p.dot(xG + 0.1, y1 + 1.73, 0.045, NAVY).text(cut(r.nm, 1.3, 9.5), xG + 0.2, y1 + 1.64, 1.4, 0.18, { size: 9.5 }); if (s[1]) p.dot(xG + 1.65, y1 + 1.73, 0.045, TAN).text('S&P 500', xG + 1.75, y1 + 1.64, 0.7, 0.18, { size: 9.5 });
+        p.text('Start = 100', xG + 2.5, y1 + 1.64, wG - 2.5, 0.18, { size: 9.5, a: 'right' }); }
+      else gone('Yahoo did not return a price history.', xG, y1 + 0.35, wG);
+      // row two, left: accounts
+      const y2 = 4.36, yT = y2 + 0.27, Y = (D.years || []).slice(-5), fin = !uses(r, 'fcf_margin_min'), mx = Math.max(...Y.flatMap(y => [y.revenue, y.net_income].filter(ok).map(Math.abs)), 0), [u, un] = mx >= 1e9 ? [1e9, 'bn'] : [1e6, 'm'];
+      const money = v => ok(v) ? grp(v / u, Math.abs(v / u) >= 100 ? 0 : 1) : '-', part = (a, b) => ok(a) && ok(b) && b > 0 ? F.pct(100 * a / b) : '-', wA = 5.6;
+      h(`Annual accounts${D.ccy && Y.length ? `, ${D.ccy} ${un}` : ''}`, X0, y2);
+      if (Y.length) { const w0 = 1.6, cw = (wA - w0) / Y.length, row = (t, f, o) => [{ s: t, b: !!o }].concat(Y.map((y, i) => ({ s: f(y, i), b: !!o })));
+        const T = [row('Revenue', y => money(y.revenue), 1), row('Revenue growth', (y, i) => i && ok(y.revenue) && ok(Y[i - 1].revenue) && Y[i - 1].revenue > 0 ? F.sgn(100 * (y.revenue / Y[i - 1].revenue - 1)) : '-')];
+        if (!fin) T.push(row('Operating margin', y => part(y.op_income, y.revenue)));
+        T.push(row('Net profit', y => money(y.net_income), 1)); if (fin) T.push(row('Net margin', y => part(y.net_income, y.revenue)));
+        T.push(row('Return on equity', y => F.pct(y.roe))); if (!fin) T.push(row('Free cash flow', y => money(y.fcf), 1), row('Cash flow / profit', y => ok(y.cfo) && ok(y.net_income) && y.net_income > 0 ? F.n2(y.cfo / y.net_income) + 'x' : '-'));
+        p.table([{ h: 'Year to', w: w0 }].concat(Y.map(y => ({ h: y.label, w: cw, a: 'right' }))), T, X0, yT, S); }
+      else gone('Yahoo did not return annual accounts.', X0, yT + 0.05, wA);
+      // row two, right: peers, then price and risk
+      const xR = 6.5, wR = X0 + CW - xR, val = c => c[1] === 'nm' ? r.nmPct : r[c[1]];
+      const cols = [['P/E', 'pe', F.x, 'pe_max', -1], ['ROIC', 'roic', F.pct, 'roic_min', 1], ['ROE', 'roe', F.pct, 'roe_min', 1], ['ROA', 'roa', F.pct, 'roa_min', 1], ['Op. mgn', 'om', F.pct, 'op_margin_min', 1], ['Net mgn', 'nm', F.pct, 'net_margin_min', 1], ['FCF mgn', 'fcfm', F.pct, 'fcf_margin_min', 1], ['Debt/eq.', 'de', F.n2, 'de_max', -1]].filter(c => uses(r, c[3])).filter((c, i, a) => c[0] !== 'ROA' || a.length < 8);
+      const col = c => { const v = val(c); if (!ok(v)) return INK; const t = [im[c[1]], sm[c[1]]].filter(ok).map(x => c[4] < 0 ? v > 0 && v <= x : v >= x); return !t.length ? INK : t.every(Boolean) ? UP : t.some(Boolean) ? INK : DOWN; };
+      h('Against its peers', xR, y2); p.text('Green beats both medians, red trails both', xR + 2.7, y2 + 0.06, wR - 2.7, 0.18, { size: 9.5, a: 'right' });
+      const w1 = 1.55, end = p.table([{ h: '', w: w1 }].concat(cols.map(c => ({ h: c[0], w: (wR - w1) / cols.length, a: 'right' }))), [[{ s: r.nm, b: true }].concat(cols.map(c => ({ s: c[2](val(c)), b: true, c: col(c) }))),
+        ...(useI ? [['Industry median'].concat(cols.map(c => c[2](im[c[1]])))] : []), ['Sector median'].concat(cols.map(c => c[2](sm[c[1]])))], xR, yT, S);
+      const W = (D.windows || []).filter(w => ['1Y', '5Y'].includes(w.label)); if (!W.some(w => w.label === '5Y')) W.push(...(D.windows || []).filter(w => w.label === '2Y'));
+      const y3 = yT + 0.23 + 3 * 0.205 + 0.13;
+      if (W.length) p.table([{ h: 'Price and risk', w: w1 }].concat(['Change', 'S&P 500', 'Volatility', 'Worst fall', 'Low in', 'Beta'].map(t => ({ h: t, w: (wR - w1) / 6, a: 'right' }))), W.slice(0, 2).map(w => [{ s: { '1Y': '1 year', '2Y': '2 years', '5Y': '5 years' }[w.label], b: true }, { s: F.sgn(w.change), b: true, c: ok(w.change) ? (w.change < 0 ? DOWN : UP) : INK }, F.sgn(w.bench), F.pct(w.vol), { s: F.pct(w.fall), c: DOWN }, w.low || '-', F.n2(w.beta)]), xR, y3, S);
+      else gone('There is not enough price history to measure risk.', xR, y3 + 0.05, wR);
+      // the checks, as one strip
+      const bad = t => /flagged|distress|high|weak|ahead of cash|thin/i.test(t), C = (D.checks || []).filter(c => c[1] !== '-').slice(0, 6), y4 = 6.42, NAME = { 'Ohlson distress probability': 'Distress risk (Ohlson)' };
+      if (C.length) p.table([{ h: 'Accounting checks', w: 1.6 }].concat(C.map(c => ({ h: NAME[c[0]] || c[0], w: (CW - 1.6) / C.length, a: 'center' }))), [[{ s: 'Result', b: true }].concat(C.map(c => ({ s: `${c[1]}, ${c[2].charAt(0).toLowerCase() + c[2].slice(1)}`, b: bad(c[2]), c: bad(c[2]) ? DOWN : INK })))], X0, y4, S);
+      else gone('The accounting checks need annual accounts, which Yahoo did not return.', X0, y4 + 0.05, CW);
+    }
+    function plainNum(t) { return t.replace(/\u2212/g, '-'); }
     function move(a) { a = String(a || '').split('/')[0].trim(); if (!a) return 'No change'; if (/^Buy/i.test(a)) return 'New position'; const x = a.match(/(Add|Reduce) ([\d.,]+)%/i); if (!x) return a;
       const v = parseFloat(x[2].replace(/,/g, '')); return v < 0.05 ? 'No change' : (x[1].toLowerCase() === 'add' ? 'Added ' : 'Cut ') + (v >= 10 ? Math.round(v) : v.toFixed(1)) + '%'; }
 
@@ -476,6 +548,8 @@ const RP = (() => {
       if (held.length) { const one = held.filter(r => inv(r) === 1).length; R.push([1, 'Ownership data is delayed', `Holdings come from quarterly filings, which can arrive 45 days after the quarter ends, and show long US listed positions only. An investor may already have sold.${one ? ` ${Cap(nw(one))} ${pl(one, 'name has', 'names have')} only one marquee holder.` : ''}`]); }
       const az = rows.filter(r => uses(r, 'altman_min') && ok(r.az) && r.az < 1.8).sort((a, b) => a.az - b.az); if (az.length) R.push([lv(az.length / N >= 0.25), 'Balance sheet stress', `${Cap(nw(az.length))} ${pl(az.length, 'name scores', 'names score')} in the distress zone on Altman Z: ${names(az, r => `${r.nm} (${F.n2(r.az)})`)}${az.length > 3 ? ' among them' : ''}. Asset heavy businesses often score low, so check the debt schedule.`]);
       const bad = rows.filter(odd); if (bad.length) R.push([1, 'Distorted figures', `${names(bad, r => r.nm)}${bad.length > 3 ? ` and ${nw(bad.length - 3)} more` : ''} ${bad.length === 1 ? 'reports' : 'report'} at least one figure that looks shaped by one-off or investment items. Check the accounts first.`]);
+      const fl = rows.filter(r => r.deep && (r.dFlags || []).some(x => /Beneish|not turning into cash/i.test(x)));
+      if (fl.length) R.push([2, 'Accounting flags', `${names(fl, r => r.nm)}${fl.length > 3 ? ` and ${nw(fl.length - 3)} more` : ''} ${fl.length === 1 ? 'fails' : 'fail'} a check on earnings quality. That is a reason to read the accounts closely, not proof of a problem.`]);
       R.push([0, 'Limits of a screen', 'The figures describe the past twelve months. A screen cannot see management, competition, regulation or litigation.']);
       R.sort((a, b) => b[0] - a[0]);
       const p = add('Risk', 'What could go wrong', 'Written from the companies in this report, most important first.'); section('Risks', 'What could go wrong with this list');
@@ -493,7 +567,8 @@ const RP = (() => {
         ['Marquee holder', 'An investor whose portfolio we track reported owning the stock in the latest filing. A share of portfolio is the position as a percentage of that investor\u2019s reported holdings.'],
         ['US and international', 'Split by country of registration. A company registered abroad can still have its main listing in New York.'],
         ['Quality scores', 'Altman Z estimates the risk of financial distress: above 3 is safe, below 1.8 is a warning. Piotroski counts nine signs of improving finances. Neither suits banks, insurers or property companies.']];
-      p.table([{ h: 'Item', w: 2.1 }, { h: 'What it means', w: CW - 2.1, wrap: true }], K.map(k => [{ s: k[0], b: true }, k[1]]), X0, 1.5, { rowH: 0.64, headH: 0.32, size: 11.5 }); }
+      if (nLive) K.splice(1, 0, ['Full analysis', `Run on ${live.when} for ${nLive} of the ${N} companies, with accounts and prices from Yahoo. It sets the MICS score for those companies, using the ratios from the company data above. Annual accounts cover up to five years.${nLive < N ? ' The others are scored on screener figures only.' : ''}`]);
+      p.table([{ h: 'Item', w: 2.1 }, { h: 'What it means', w: CW - 2.1, wrap: true }], K.map(k => [{ s: k[0], b: true }, k[1]]), X0, 1.5, { rowH: K.length > 7 ? 0.6 : 0.64, headH: 0.32, size: 11.5 }); }
 
     // ---- 16. the closing pages: the original MICS slides, placed when the file is written
     const nClose = opt.firm ? ctx.nClosing : 1;
@@ -514,6 +589,8 @@ const RP = (() => {
   }
 
   // ------------------------------------------------------------------ PDF
+  function chartAxes(o) { const a = o.series.flatMap(s => s.v).filter(ok), lo = Math.min(...a), hi = Math.max(...a), raw = (hi - lo) / 4 || 1, m = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(k => k * m).find(k => k >= raw);
+    return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step }; }
   const norm = c => typeof c === 'object' && c ? c : { s: c };
   async function toPdf(jsPDF, book, PDFLib, C) {
     const d = new jsPDF({ unit: 'in', format: [PW, PH], orientation: 'landscape', compress: true, putOnlyUsedFonts: true });
@@ -537,6 +614,11 @@ const RP = (() => {
         else if (o.t === 'line') { draw(o.c, o.w); d.setLineDashPattern(o.dash ? [0.06, 0.05] : [], 0); d.line(o.x1, o.y1, o.x2, o.y2); d.setLineDashPattern([], 0); }
         else if (o.t === 'img') d.addImage('data:image/png;base64,' + A[o.key].png, 'PNG', o.x, o.y, o.w, o.h, o.key, 'FAST');
         else if (o.t === 'text') text(o);
+        else if (o.t === 'chart') { const A1 = chartAxes(o), gx = o.x + 0.42, gw = o.w - 0.5, gy = o.y + 0.08, gh = o.h - 0.32, n = o.dates.length, Y = v => gy + gh * (1 - (v - A1.lo) / (A1.hi - A1.lo)), X = i => gx + gw * i / (n - 1);
+          const lab = (t, x, y, w, a) => text({ lines: wrap(t, w, 9.5), x, y, w, h: 0.18, size: 9.5, lh: LH, c: INK, a, v: 'mid' });
+          for (let v = A1.lo; v <= A1.hi + 1e-6; v += A1.step) { draw(GRID, 0.75); d.line(gx, Y(v), gx + gw, Y(v)); lab(F.int(v), o.x, Y(v) - 0.09, 0.36, 'right'); }
+          let last = ''; o.dates.forEach((t, i) => { const y = t.slice(0, 4); if (y !== last) { if (last) lab(y, X(i) - 0.3, gy + gh + 0.05, 0.6, 'center'); last = y; } });
+          o.series.slice().reverse().forEach(s => { draw(s.c, 1.75); d.setLineJoin('round'); let prev = null; s.v.forEach((v, i) => { if (!ok(v)) { prev = null; return; } if (prev) d.line(prev[0], prev[1], X(i), Y(v)); prev = [X(i), Y(v)]; }); }); }
         else if (o.t === 'table') { let x = o.x, y = o.y; const W = o.cols.reduce((s, c) => s + c.w, 0);
           fill(NAVY); d.rect(x, y, W, o.headH, 'F'); o.cols.forEach(c => { cell({ s: c.h, b: true, c: WHITE }, x, y, c.w, o.headH, { size: o.headSize }, c.a, true); x += c.w; }); y += o.headH;
           let z = 0; o.rows.forEach(r => { x = o.x;
@@ -565,6 +647,10 @@ const RP = (() => {
         else if (o.t === 'dot') s.addShape('ellipse', { x: o.x, y: o.y, w: o.d, h: o.d, fill: { color: o.fill, transparency: Math.round(100 * (1 - (o.alpha === undefined ? 1 : o.alpha))) }, line: { color: WHITE, width: 0.75 } });
         else if (o.t === 'line') s.addShape('line', { x: Math.min(o.x1, o.x2), y: Math.min(o.y1, o.y2), w: Math.abs(o.x2 - o.x1), h: Math.abs(o.y2 - o.y1), line: { color: o.c, width: o.w, dashType: o.dash ? 'dash' : 'solid' } });
         else if (o.t === 'img') s.addImage({ data: 'image/png;base64,' + A[o.key].png, x: o.x, y: o.y, w: o.w, h: o.h, altText: 'MICS logo' });
+        else if (o.t === 'chart') { const A1 = chartAxes(o);
+          s.addChart('line', o.series.map(z => ({ name: z.n, labels: o.dates.map(t => t.slice(0, 4)), values: z.v })), { x: o.x, y: o.y, w: o.w, h: o.h, chartColors: o.series.map(z => z.c), lineSize: 1.75, lineDataSymbol: 'none', showLegend: false,
+            valAxisMinVal: A1.lo, valAxisMaxVal: A1.hi, valAxisMajorUnit: A1.step, valAxisLabelFormatCode: '#,##0', valAxisLabelFontSize: 9, catAxisLabelFontSize: 9, valAxisLabelFontFace: 'Calibri', catAxisLabelFontFace: 'Calibri', valAxisLabelColor: INK, catAxisLabelColor: INK,
+            catAxisLabelFrequency: String(Math.max(1, Math.round(o.dates.length / 5))), valGridLine: { color: GRID, size: 0.75 }, catGridLine: { style: 'none' }, valAxisLineShow: false }); }
         else if (o.t === 'text') { const runs = [], R = Array.isArray(o.runs) ? o.runs : [{ s: o.runs }];
           R.forEach(r => clean(r.s).split('\n').forEach((t, i) => { if (i && runs.length) runs[runs.length - 1].options.breakLine = true; if (!t && i) return;
             const q = { bold: r.b === undefined ? o.b : r.b, color: r.c || o.c }; if (o.link) q.hyperlink = { url: o.link }; if (o.page) q.hyperlink = { slide: o.page }; runs.push({ text: t, options: q }); }));
@@ -585,6 +671,7 @@ const RP = (() => {
     const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', relFile = L => HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + L.join('') + '</Relationships>';
     const next = re => 1 + Math.max(0, ...Object.keys(zip.files).map(f => (f.match(re) || [])[1] | 0));
     const m = next(/^ppt\/slideMasters\/slideMaster(\d+)\.xml$/), l = next(/^ppt\/slideLayouts\/slideLayout(\d+)\.xml$/), t = next(/^ppt\/theme\/theme(\d+)\.xml$/), s = next(/^ppt\/slides\/slide(\d+)\.xml$/);
+    for (const f of Object.keys(zip.files).filter(f => /^ppt\/charts\/chart\d+\.xml$/.test(f))) zip.file(f, (await read(f)).replace(/<c:majorTickMark val="[a-z]+"\/>/g, '<c:majorTickMark val="none"/>'));
     const want = book.pages.filter(p => p.closing !== undefined).map(p => p.closing), parts = [];
     const fix = r => r.replace(/LAYOUT(\d+)"/, (_, i) => `../slideLayouts/slideLayout${l + +i - 1}.xml"`).replace('"MASTER"', `"../slideMasters/slideMaster${m}.xml"`).replace('"THEME"', `"../theme/theme${t}.xml"`).replace('"CONTENTS"', '"../slides/slide2.xml"');
     const put = (dir, name, type, o) => { zip.file(`ppt/${dir}/${name}.xml`, o.xml); zip.file(`ppt/${dir}/_rels/${name}.xml.rels`, relFile(o.rels.map(fix))); parts.push([`/ppt/${dir}/${name}.xml`, CT + 'presentationml.' + type + '+xml']); };

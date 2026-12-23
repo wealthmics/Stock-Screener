@@ -3181,6 +3181,8 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
 #rd .rh{display:flex;gap:14px;align-items:baseline;margin:14px 0 6px;flex-wrap:wrap}
 #rd .rh b{color:var(--navy);margin-right:auto}
 #rd .ro{display:flex;gap:6px 22px;flex-wrap:wrap;margin:12px 0}
+#rd .rv{border:1px solid var(--line);border-radius:8px;background:var(--pale);padding:12px 14px;margin:12px 0;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap}
+#rd .rv p{margin:0;flex:1 1 300px;font-size:13px;color:var(--ink)}
 #rd .rf{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
 @media (max-width:640px){#rd .f2{grid-template-columns:1fr}#rd .rl label{grid-template-columns:18px 64px minmax(0,1fr) 54px}#rd .rl .h6{display:none}}
 /* momentum chips */
@@ -3356,6 +3358,9 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
  <div class="rh"><b id="rd-n"></b><button type="button" class="link" data-top="all">All</button><button type="button" class="link" data-top="10">Top 10</button>
   <button type="button" class="link" data-top="20">Top 20</button><button type="button" class="link" data-top="30">Top 30</button><button type="button" class="link" data-top="0">None</button></div>
  <div class="rl" id="rd-list"></div>
+ <div class="rv"><button class="btn" id="rd-live" type="button">Run live deep analysis</button>
+  <p id="rd-live-t" role="status" aria-live="polite"></p>
+  <button type="button" class="link" id="rd-file">Load a results file</button><input type="file" id="rd-file-i" accept=".json,application/json" hidden></div>
  <div class="ro">
   <label class="tick"><input class="box" type="checkbox" id="rd-prof" checked><span class="t">A research page on each company</span></label>
   <label class="tick"><input class="box" type="checkbox" id="rd-firm" checked><span class="t">About MICS, team and contact pages</span></label>
@@ -4286,7 +4291,43 @@ function initReport(){
   $('rd').querySelectorAll('[data-top]').forEach(b=>b.onclick=()=>{ const t=b.dataset.top;
     RPICK=new Set(RLIST.slice(0, t==='all'? RLIST.length : +t)); drawReportList(); });
   $('rd-list').onchange=e=>{ const r=RLIST[+e.target.dataset.i]; e.target.checked? RPICK.add(r) : RPICK.delete(r); countReport(); };
+  $('rd-live').hidden=!DATA.deepUrl; $('rd-live').onclick=startLive; $('rd-file').onclick=()=>$('rd-file-i').click();
+  $('rd-file-i').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    try{ if(!takeLive(JSON.parse(await f.text()))) throw 0; }catch(x){ showLive('That is not a deep analysis results file.', true); } };
   $('rd-pdf').onclick=e=>makeReport(e.currentTarget,'pdf'); $('rd-ppt').onclick=e=>makeReport(e.currentTarget,'pptx');
+}
+// ---- the live deep analysis. The deep app runs it in its own tab and posts the results back
+// here. Only messages from that app, answering the run started here, are read.
+let LIVE={}, LIVE_RUN='', LIVE_ID='', LIVE_WAIT=false;
+const LIVE_MAX=60;
+const liveKey = r => (r[IX.sym]||'')+'|'+String(r[IX.ccy]||'').toUpperCase();
+const liveOk = r => { const d=LIVE[liveKey(r)]; return !!(d && !d.error); };
+const when = t => new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function startLive(){
+  const list=RLIST.filter(r=>RPICK.has(r));
+  if(list.length>LIVE_MAX){ showLive('The live analysis takes up to '+LIVE_MAX+' companies at a time. Tick fewer, or use Top 30.', true); return; }
+  LIVE_ID=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const q=list.map(r=>[r[IX.isin]||'', r[IX.sym]||'', r[IX.ccy]||''].join('~')).join(',');
+  const w=window.open(DATA.deepUrl+'/?view=report&id='+LIVE_ID+'&stocks='+encodeURIComponent(q),'_blank');
+  if(!w){ showLive('The browser blocked the new tab. Allow pop-ups for this page and try again.', true); return; }
+  LIVE_WAIT=true; showLive('Running in the other tab, usually a few minutes. If the app was asleep, press its wake-up button. This window updates when it is done.');
+}
+function takeLive(d){
+  if(!d || d.type!=='mics-deep' || typeof d.companies!=='object' || !d.companies) return false;
+  Object.assign(LIVE, d.companies); LIVE_RUN=d.run||new Date().toISOString(); LIVE_WAIT=false; showLive(); return true;
+}
+window.addEventListener('message',e=>{
+  if(!DATA || !DATA.deepUrl || e.origin!==new URL(DATA.deepUrl).origin || !e.data || e.data.type!=='mics-deep') return;
+  if(e.data.id!==LIVE_ID) return;
+  if(takeLive(e.data) && e.source) e.source.postMessage({type:'mics-deep-ok', id:LIVE_ID}, e.origin);
+});
+function showLive(msg,bad){
+  const el=$('rd-live-t'), list=RLIST.filter(r=>RPICK.has(r)), n=list.filter(liveOk).length;
+  el.style.color=bad? 'var(--down)' : '';
+  if(msg){ el.textContent=msg; return; }
+  if(LIVE_WAIT) return;
+  el.textContent = n? 'Live analysis ready for '+n+' of '+list.length+' companies, run '+when(LIVE_RUN)+'.'+(n<list.length? ' The others will use screener figures and say so.' : '')
+    : 'Adds the accounts, price record, risk and accounting checks, and today\'s MICS score. Without it, the report uses the screener figures only.';
 }
 function openReport(){
   const sc=r=>{ const d=deepCard(r); return d&&isNum(d.s)? d.s : -1; };
@@ -4304,7 +4345,7 @@ function drawReportList(){
 }
 function countReport(){
   const n=RPICK.size; $('rd-n').textContent=nf0.format(n)+' of '+nf0.format(RLIST.length)+' companies in the report'+(n>100? ', a large report takes longer' : '');
-  $('rd-pdf').disabled=$('rd-ppt').disabled=!n;
+  $('rd-pdf').disabled=$('rd-ppt').disabled=$('rd-live').disabled=!n; showLive();
 }
 let WORLD=null;                         // medians of the whole universe, worked out once
 function worldMedians(){
@@ -4315,7 +4356,9 @@ function worldMedians(){
   return WORLD;
 }
 function reportContext(nClosing){
-  const D=exportData(), rows=D.rows.filter((_,i)=>RPICK.has(cur[i])).map(r=>Object.assign({},r,{nmPct:r.nm}));
+  const D=exportData(), rows=D.rows.filter((_,i)=>RPICK.has(cur[i])).map(r=>{ const o=Object.assign({},r,{nmPct:r.nm}), d=LIVE[(r.sym||'')+'|'+String(r.ccy||'').toUpperCase()];
+    if(d && !d.error){ const c=d.score; Object.assign(o,{deep:Object.assign({},d,{when:when(d.fetched)}), dScore:c.s, dOp:c.o, dCov:c.c, dQ:c.q, dF:c.f, dV:c.v, dM:c.m, dG:c.g, dLifts:c.l||[], dDrags:c.d||[], dFlags:c.x||[]}); }
+    return o; });
   const f=FUN, steps=[{n:ROWS.length, t:'Every company in the universe', d:'Listed companies worldwide'}];
   const put=(n,t,d)=>{ if(n!==steps[steps.length-1].n) steps.push({n,t,d}); };
   const mk=S.us&&S.non? 'US and international' : S.us? 'US companies' : 'International companies';
@@ -4331,7 +4374,7 @@ function reportContext(nClosing){
   const ruleNote=(same? 'The same rules apply to every sector.' : S.lens==='both'&&lensOn()? 'Sector levels are shown. A company also had to clear the same rule set at the level of its own industry.'
       : lensOn()? 'Each company was judged on its own industry. The sector levels are shown as a guide.' : 'Each company was judged on the rules of its own sector.')
     + (S.loosen? ' Most levels sit where a company beats '+beat+'% of its peers.' : ' Most levels are the median of the peer group.');
-  return { rows, meta:D.meta, universe:{n:ROWS.length, med:worldMedians()}, nManagers:DATA.managers.length, nClosing:nClosing||13,
+  return { rows, meta:D.meta, universe:{n:ROWS.length, med:worldMedians()}, nManagers:DATA.managers.length, nClosing:nClosing||13, live:rows.some(r=>r.deep)? {when:when(LIVE_RUN)} : null,
     funnel:{steps, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
     monthYear:new Date(DATA.stamp.iso+'T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),
     opt:{ title:$('rd-title').value.trim()||'Global Equity Research', client:$('rd-client').value.trim(), profiles:$('rd-prof').checked, firm:$('rd-firm').checked, opinion:$('rd-op').checked,
