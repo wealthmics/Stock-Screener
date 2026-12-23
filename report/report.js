@@ -506,7 +506,7 @@ const RP = (() => {
       // row two, left: accounts
       const y2 = 4.36, yT = y2 + 0.27, Y = (D.years || []).slice(-5), fin = !uses(r, 'fcf_margin_min'), mx = Math.max(...Y.flatMap(y => [y.revenue, y.net_income].filter(ok).map(Math.abs)), 0), [u, un] = mx >= 1e9 ? [1e9, 'bn'] : [1e6, 'm'];
       const money = v => ok(v) ? grp(v / u, Math.abs(v / u) >= 100 ? 0 : 1) : '-', part = (a, b) => ok(a) && ok(b) && b > 0 ? F.pct(100 * a / b) : '-', wA = 5.6;
-      h(`Annual accounts${D.ccy && Y.length ? `, ${D.ccy} ${un}` : ''}`, X0, y2);
+      h(`Annual accounts${Y.length ? `, ${D.ccy ? D.ccy + ' ' + un : un + ', reporting currency'}` : ''}`, X0, y2);
       if (Y.length) { const w0 = 1.6, cw = (wA - w0) / Y.length, row = (t, f, o) => [{ s: t, b: !!o }].concat(Y.map((y, i) => ({ s: f(y, i), b: !!o })));
         const T = [row('Revenue', y => money(y.revenue), 1), row('Revenue growth', (y, i) => i && ok(y.revenue) && ok(Y[i - 1].revenue) && Y[i - 1].revenue > 0 ? F.sgn(100 * (y.revenue / Y[i - 1].revenue - 1)) : '-')];
         if (!fin) T.push(row('Operating margin', y => part(y.op_income, y.revenue)));
