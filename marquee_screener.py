@@ -3378,7 +3378,14 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
 let DATA, F, ROWS, SEC; const IX = {};
 const OTHER = -1;                       // rows whose TradingView sector maps to no GICS sector
 const $ = id => document.getElementById(id);
-const STORE = 'mics-screener-v4';
+const STORE = 'mics-screener-v6';
+// What the page opens with, and what Reset everything goes back to. Every early-stage
+// condition is ticked except volume. The data changes every day, so the page tries the
+// setups in START.tries in order, tightest first, each at every strictness step, and keeps
+// the first whose list lands within START.near of START.target. If none does, it keeps the
+// closest one. early: 3 is Balanced, 4 is Relaxed. strict: true excludes missing figures.
+const START = { target:20, near:4, mq:true, momOn:true, stages:['early'], sigs:['trend','fresh','rsi','accel','room'],
+                lens:'industry', tries:[{early:3,strict:true},{early:3,strict:false},{early:4,strict:true},{early:4,strict:false}] };
 
 // How each criterion is shown. 'short' is used in exports, 'name' in the sidebar.
 const CRIT = {
@@ -4436,27 +4443,39 @@ function rulesSig(){
   return String(h);
 }
 function save(){
-  try{ localStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgrs:S.mgrs, mgrMode:S.mgrMode, preset:S.preset,
+  try{ sessionStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgrs:S.mgrs, mgrMode:S.mgrMode, preset:S.preset,
     per:S.per, strict:S.strict, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length})); }catch(e){}
 }
 function restore(){
   try{
-    const o=JSON.parse(localStorage.getItem(STORE)||'null');
+    // kept for this tab only: a refresh keeps the screen, a new visit opens on START
+    const o=JSON.parse(sessionStorage.getItem(STORE)||'null');
     if(!o || o.nsec!==SEC.length) return false;
+    if(o.sig!==rulesSig()) return false;   // the rules were rebuilt since this was saved
     Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgrs:(o.mgrs||(o.mgr?[o.mgr]:[])).filter(n=>DATA.managers.includes(n)), mgrMode:o.mgrMode==='all'?'all':'any', preset:o.preset, per:o.per, strict:o.strict,
       loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
-    if(o.sig!==rulesSig()){ S.loosen=0; resetRules(); }   // the rules were rebuilt since this was saved
     return true;
   }catch(e){ return false; }
 }
 function defaults(){
-  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:false, mgrs:[], mgrMode:'any', q:'',
-    preset:DATA.mode, per:DATA.perSector, strict:DATA.blankFails, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
-    lens:'both', indOff:new Set(), momOn:false, early:3, stages:new Set(['early']), sigs:new Set(SIGS.map(s=>s.k))});
+  Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:START.mq, mgrs:[], mgrMode:'any', q:'',
+    preset:DATA.mode, per:DATA.perSector, strict:START.tries[0].strict, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
+    lens:START.lens, indOff:new Set(), momOn:START.momOn, early:START.tries[0].early, stages:new Set(START.stages), sigs:new Set(START.sigs)});
   resetRules();
+  startSetup();
+}
+function startSetup(){
+  // steps run from strictest to loosest; on a tie the tighter one stays
+  const use=(t,l)=>{ if(S.early!==t.early) ROWS.forEach(r=>{ delete r._sig; }); S.early=t.early; S.strict=t.strict; S.loosen=l; };
+  let best=null, gap=Infinity;
   ROWS.forEach(r=>{ delete r._sig; });
+  for(const t of START.tries){
+    for(let l=-25;l<=25;l+=5){ use(t,l); run(); const g=Math.abs(cur.length-START.target); if(g<gap){ gap=g; best=[t,l]; } }
+    if(gap<=START.near) break;
+  }
+  use(...best);
 }
 function syncControls(){
   $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
@@ -4503,7 +4522,7 @@ function init(){
     if(!perOn()) DATA.filters.forEach(f=>{ if(!isNum(S.val[f.key])) S.val[f.key]=isNum(DATA.defaults[f.key])? DATA.defaults[f.key] : null; });
     changed(); };
   $('c-none').onclick=()=>{ DATA.filters.forEach(f=>S.on[f.key]=false); changed(); };
-  $('reset').onclick=()=>{ try{ localStorage.removeItem(STORE); }catch(e){} defaults(); lastRuleKey=ruleKey(); syncControls(); S.page=1; run(); status('Settings reset.'); };
+  $('reset').onclick=()=>{ try{ sessionStorage.removeItem(STORE); }catch(e){} defaults(); lastRuleKey=ruleKey(); syncControls(); S.page=1; run(); status('Settings reset.'); };
   $('copy').onclick=copyRules;
   $('mom-on').onchange=e=>{ S.momOn=e.target.checked; changed(); };
   $('c-matrix').onclick=openMatrix;
