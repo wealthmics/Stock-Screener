@@ -4106,7 +4106,7 @@ const COLS = [
     return '<span class="peer" title="'+esc((x.miss.length? 'Missed: '+missList(r).join('; ') : 'Beat every rule')+(r._tier? '. Let in to reach '+S.best+' a market: '+r._why.join(', ') : S.score&&r._why.length? '. Note: '+r._why.join(', ') : ''))+'"><span class="'+(x.w===x.n?'ok':'')+'">'+x.w+'/'+x.n+'</span>'+(low?' *':'')+'</span>'; }},
   {k:'mics', h:'MICS score', sort:r=>micsOf(r), fmt:r=>{ const v=micsOf(r); return v===null? '<span class="na">-</span>' : '<b>'+nf0.format(v)+'</b>'; }},
   {k:'ahead', h:'Outlook', cls:'l', sort:r=>-warnings(r).length, fmt:r=>{ const w=warnings(r), a=aheadOf(r), g=a? a.g : [];
-    const t=w.concat(g).join('. ')||(a? 'Forecasts and headlines checked, no warning found' : '');
+    const t=w.concat(g).join('. ')||(a? 'No warning in the sources checked. News can be missed' : '');
     return '<span title="'+esc(t)+'">'+(w.length? '<b>'+w.length+' warning'+(w.length===1?'':'s')+'</b>' : a? (g.length? 'Checked, improving' : 'Checked, no warning') : '-')+'</span>'; }},
   {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
   {k:'gics', h:'Sector', cls:'l', sort:r=>SEC[r[IX.gics]]||'zz', fmt:r=>esc(SEC[r[IX.gics]]||'Unclassified')},

@@ -445,7 +445,7 @@ const RP = (() => {
       if ((r.missed || []).length) watch.unshift(`Misses ${nw(r.missed.length)} of its ${r.judged} rules: ${r.missed.join('; ')}.${r.gaps ? ` Also ${r.gaps}.` : ''}`);
       else if (r.gaps) watch.unshift(`${Cap(r.gaps)}.`);
       else if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
-      (r.good || []).forEach(x => why.push(txt(x))); if (r.aheadAt) watch.unshift(`Outlook checked on ${new Date(r.aheadAt + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. ${(r.warn || []).length ? r.warn.map(txt).join(' ') : 'No warning found in forecasts or headlines.'}`);
+      (r.good || []).forEach(x => why.push(txt(x))); if (r.aheadAt) watch.unshift(`Outlook checked on ${new Date(r.aheadAt + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. ${(r.warn || []).length ? r.warn.map(txt).join(' ') : 'No warning in the sources checked.'}`);
       if (r.pn) watch.unshift(txt(r.pn.txt));
       return { why, watch };
     }

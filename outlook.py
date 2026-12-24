@@ -102,7 +102,8 @@ def read(eps_trend, eps_est, rev_est, history, news, name, ticker, today=None):
     try:
         s = _n(history['surprisePercent'].dropna().iloc[-1])
         if s is not None and s <= -.05:
-            w.append(f'The last quarter missed profit forecasts by {abs(s) * 100:.0f}%')
+            # when the forecast was close to zero the percentage means nothing
+            w.append('The last quarter missed profit forecasts by ' + (f'{abs(s) * 100:.0f}%' if s >= -.5 else 'a wide margin'))
     except Exception:
         pass
     seen = set()
