@@ -3564,7 +3564,7 @@ const beats = (f,v,bar) => !((f.dir==='min'? v<bar : v>bar) || (f.pos && v<=0));
 // how many of its rules a company beat, and which ones it missed
 const shareMin = () => S.best && S.share<100? Math.min(S.share,FILL_FLOOR) : S.share;
 const shareOf = r => r._share && r._share.n? 100*r._share.w/r._share.n : 0;
-const missList = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].short+' '+ruleNum(m.v,CRIT[m.key].u)+' (rule '+(m.dir==='min'?'\u2265 ':'\u2264 ')+ruleNum(m.bar,CRIT[m.key].u)+')');
+const missList = r => ((r._share||{}).miss||[]).map(m=>(m.key==='pe_max'&&S.peRoom>=0&&peNote(r)? 'Forward P/E' : CRIT[m.key].short)+' '+ruleNum(m.v,CRIT[m.key].u)+' (rule '+(m.dir==='min'?'\u2265 ':'\u2264 ')+ruleNum(m.bar,CRIT[m.key].u)+')');
 const missNames = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].name.replace(/,.*/,'')).join(', ');
 const shareTxt = () => S.share<100? 'beating at least '+S.share+'% of its rules' : '';
 // ---- what lies ahead. A one-off gain, or profit that is about to fall, makes the trailing P/E
@@ -3574,13 +3574,18 @@ function peNote(r){
   const pe=r[IX.pe], f=r[IX.fpe]; if(!isNum(pe)||!isNum(f)||pe<=0||f<pe*ONE_OFF) return null;
   const om=r[IX.om], nm=r[IX.nm], used=ruleSetFor(secOf(r));
   const gain=used.includes('op_margin_min') && !['Financials','Real Estate'].includes(secOf(r)) && isNum(om)&&isNum(nm)&&nm>om;
+  const two='The P/E is '+nf1.format(pe)+'x on past earnings but '+nf1.format(f)+'x on expected earnings';
+  // when the outlook check already gives the expected fall, say it once, with that figure
+  if(!gain && ((aheadOf(r)||{}).w||[]).some(isFall)) return {gain, pe:f, txt:'', two};
   return {gain, pe:f, txt: gain
     ? 'Past profit looks lifted by a one-off gain: the net margin of '+nf1.format(nm)+'% is above the operating margin of '+nf1.format(om)+'%. The P/E is '+nf1.format(pe)+'x on past earnings but '+nf1.format(f)+'x on expected earnings'
-    : 'Profit is expected to fall by about '+Math.round(100*(1-pe/f))+'%: the P/E is '+nf1.format(pe)+'x on past earnings but '+nf1.format(f)+'x on expected earnings'};
+    : 'Expected earnings are about '+Math.round(100*(1-pe/f))+'% below those of the past 12 months. '+two};
 }
 const fairPe = (r,v) => { const n=S.peRoom>=0? peNote(r) : null; return n? n.pe : v; };
 const aheadOf = r => (DATA.outlook||{})[(r[IX.sym]||'')+'|'+String(r[IX.ccy]||'').toUpperCase()] || null;
-const warnings = r => { const n=peNote(r), a=aheadOf(r); return (n? [n.txt] : []).concat(a? a.w : []); };
+const isFall = w => /^Profit is expected to fall by/.test(w);
+const aheadWarn = r => { const n=peNote(r); return ((aheadOf(r)||{}).w||[]).map(w=>n&&n.two&&isFall(w)? w+'. '+n.two : w); };
+const warnings = r => { const n=peNote(r); return (n&&n.txt? [n.txt] : []).concat(aheadWarn(r)); };
 // how far the P/E sits above its rule, in percent. A loss-making company has no usable P/E.
 const peOver = (v,bar) => !isNum(bar)? 0 : v<=0? Infinity : Math.max(0,100*(v/bar-1));
 const peTxt = () => S.peRoom<0? '' : S.peRoom? 'P/E no more than '+S.peRoom+'% above its rule' : 'P/E at or below its rule';
@@ -4345,7 +4350,10 @@ function deepLink(r){
   if(r[IX.ccy]) q+='&ccy='+encodeURIComponent(r[IX.ccy]);
   return DATA.deepUrl+'/'+q;
 }
-function deepCard(r){ return (DATA.deep||{})[(r[IX.sym]||'')+'|'+String(r[IX.ccy]||'').toUpperCase()] || null; }
+function deepCard(r){ const c=(DATA.deep||{})[(r[IX.sym]||'')+'|'+String(r[IX.ccy]||'').toUpperCase()] || null;
+  // the scorecard speaks only of the measures it scores, so "nothing is below" can clash with a missed rule
+  if(c&&c.d) c.d=c.d.map(t=>t.replace(/^Nothing is below its sector median\. The weakest/,'Weakest'));
+  return c; }
 function exportData(){
   const txt=(k,f,v)=>(f.dir==='min'?'\u2265 ':'\u2264 ')+ruleNum(v,CRIT[k].u);
   const asRules=list=>Object.fromEntries(list.map(x=>{ const f=DATA.filters.find(y=>y.key===x.key);
@@ -4370,7 +4378,7 @@ function exportData(){
     ...(()=>{ const pr=passReasons(r), dc=deepCard(r);
       const join=a=>(a||[]).map(x=>String(x).replace(/\.$/,'')).join('; ');
       const sh=r._share||{w:0,n:0,miss:[]};
-      return { warn:(aheadOf(r)||{w:[]}).w, good:(aheadOf(r)||{g:[]}).g, aheadAt:(aheadOf(r)||{}).at||'', pn:peNote(r), beat:sh.w, judged:sh.n, missed:missList(r), gaps:(r._tier&&S.best)||S.score? r._why.filter(w=>/missing/.test(w)).join('') : '', passed:pr.passed, why:pr.why, close:pr.close,
+      return { warn:aheadWarn(r), good:(aheadOf(r)||{g:[]}).g, aheadAt:(aheadOf(r)||{}).at||'', pn:peNote(r), beat:sh.w, judged:sh.n, missed:missList(r), gaps:(r._tier&&S.best)||S.score? r._why.filter(w=>/missing/.test(w)).join('') : '', passed:pr.passed, why:pr.why, close:pr.close,
         dScore:dc? dc.s : null, dOp:dc? dc.o : 'Not scored', dQ:dc? dc.q : null, dF:dc? dc.f : null,
         dV:dc? dc.v : null, dM:dc? dc.m : null, dG:dc? dc.g : null, dCov:dc? dc.c : null,
         dLifts:dc? (dc.l||[]) : [], dDrags:dc? (dc.d||[]) : [], dFlags:dc? (dc.x||[]) : [],
