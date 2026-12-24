@@ -223,7 +223,7 @@ const RP = (() => {
     { const p = add('Executive summary', 'The report in one page');
       section('Executive summary', 'What was done, what it found and what to watch');
       const mm = U.med, P = [];
-      P.push(['What we did. ', `We started with ${F.int(U.n)} companies worldwide and kept those that clear our tests on price, profitability, balance sheet and cash. ${F.int(fun.passed)} ${pl(fun.passed, 'company', 'companies')} passed${N < fun.passed ? `, and ${N} of them ${pl(N, 'is', 'are')} covered here` : ''}: ${us.length} in the United States and ${non.length} elsewhere.${nLive ? ` ${nLive === N ? (N === 1 ? 'It' : 'Each one') : `${Cap(nw(nLive))} of them`} then went through our full analysis of accounts, prices and risk.` : ''}`]);
+      P.push(['What we did. ', `We started with ${F.int(U.n)} companies worldwide and kept those that ${fun.mostly ? 'beat most of' : 'clear'} our tests on price, profitability, balance sheet and cash${fun.best ? `, then took the best ${fun.best} from each market` : ''}. ${F.int(fun.passed)} ${pl(fun.passed, 'company', 'companies')} passed${N < fun.passed ? `, and ${N} of them ${pl(N, 'is', 'are')} covered here` : ''}: ${us.length} in the United States and ${non.length} elsewhere.${nLive ? ` ${nLive === N ? (N === 1 ? 'It' : 'Each one') : `${Cap(nw(nLive))} of them`} then went through our full analysis of accounts, prices and risk.` : ''}`]);
       P.push(['What the list looks like. ', `The typical company here trades at ${F.x(med('pe'))} trailing earnings${ok(mm.pe) ? `, against ${F.x(mm.pe)} for the typical company worldwide` : ''}, and earns ${F.pct(med('roe'))} on equity${ok(mm.roe) ? `, against ${F.pct(mm.roe)}` : ''}. ${topS[0]} is the largest group with ${nw(topS[1])} ${pl(topS[1], 'name')}${sectors[1] ? `, followed by ${sectors[1][0]} with ${nw(sectors[1][1])}` : ''}.`]);
       if (held.length) P.push(['Who owns them. ', `${held.length === N ? (N === 1 ? 'It is' : 'Every one is') : Cap(nw(held.length)) + ' of the ' + N + (held.length === 1 ? ' is' : ' are')} held by at least one marquee investor. ${tie.length > 1 && inv(tie[0]) > 1 ? `${list(tie.slice(0, 4).map(r => r.nm))} are the most widely held, with ${nw(inv(tie[0]))} holders each` : `${mostHeld[0].nm} is the most widely held, with ${nw(inv(mostHeld[0]))} ${pl(inv(mostHeld[0]), 'holder')}${mostHeld[1] ? `, then ${mostHeld[1].nm} with ${nw(inv(mostHeld[1]))}` : ''}`}.`]);
       const best = ranked.filter(r => ok(r.dScore) && !odd(r) && (r.dCov || 0) >= 80).slice(0, 3);
@@ -263,7 +263,7 @@ const RP = (() => {
 
     // ---- 6. rules
     { const used = m.ruleLabels.filter(l => m.rules.some(r => r.rules[l]));
-      const p = add('Selection', 'The rules each company had to clear', opt.ruleNote);
+      const p = add('Selection', fun.mostly ? 'The rules each company was judged on' : 'The rules each company had to clear', opt.ruleNote);
       const fw = 2.1, cw = (CW - fw) / Math.max(1, used.length);
       const inList = new Set(rows.map(r => r.sector)); let R = m.rules.filter(r => inList.has(r.sector)); if (!R.length) R = m.rules;
       if (used.length) p.table([{ h: 'Sector', w: fw }].concat(used.map(l => ({ h: l, w: cw, a: 'center' }))),
@@ -442,7 +442,8 @@ const RP = (() => {
         const same = { 'return on invested capital': 'ROIC', 'operating margin': 'Op. margin', 'free cash flow margin': 'FCF margin', 'return on equity': 'ROE', 'return on assets': 'ROA', 'net margin': 'Net margin', 'interest cover': 'Interest cover', 'altman z': 'Altman Z', 'piotroski score': 'Piotroski F', 'debt to equity': 'Debt / equity', 'a p/e': 'P/E' }[w];
         if (!same || !why.some(z => z.startsWith(same))) why.push(txt(l)); });
       const cl = String(r.closeTxt || '').match(/^(.*?) \((?:industry )?bar (.*?)\)/), watch = (r.checks || []).map(c => txt(soften(c))).concat((r.dFlags || []).map(txt), (r.dDrags || []).filter(d => !/no clear trend/.test(d)).map(txt));
-      if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
+      if ((r.missed || []).length) watch.unshift(`Misses ${nw(r.missed.length)} of its ${r.judged} rules: ${r.missed.join('; ')}.`);
+      else if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
       return { why, watch };
     }
     function profile(r) {

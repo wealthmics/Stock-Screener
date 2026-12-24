@@ -3257,6 +3257,13 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
    <div class="sep"></div>
    <label class="tick" id="per-wrap"><input class="box" type="checkbox" id="per"><span class="t">Judge each company on its own sector's rules</span></label>
    <label class="tick"><input class="box" type="checkbox" id="strict"><span class="t">Exclude companies with missing figures</span></label>
+   <div class="lab">Rules a company must beat</div>
+   <select class="search" id="share" aria-label="Rules a company must beat">
+    <option value="100">Every rule</option><option value="90">At least 90% of its rules</option><option value="80">At least 80% of its rules</option>
+    <option value="75">At least 75% of its rules</option><option value="70">At least 70% of its rules</option><option value="60">At least 60% of its rules</option>
+   </select>
+   <label class="tick"><input class="box" type="checkbox" id="best"><span class="t">Best 10 from each market only</span></label>
+   <p class="hint" id="best-hint"></p>
    <div class="lab">Strictness</div>
    <div class="slider">
     <div class="top-l"><span class="hint" style="margin:0" id="s-sub">Moves every rule at once</span><output id="s-out" for="s-rng">As set</output></div>
@@ -3378,14 +3385,18 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
 let DATA, F, ROWS, SEC; const IX = {};
 const OTHER = -1;                       // rows whose TradingView sector maps to no GICS sector
 const $ = id => document.getElementById(id);
-const STORE = 'mics-screener-v6';
-// What the page opens with, and what Reset everything goes back to. Every early-stage
-// condition is ticked except volume. The data changes every day, so the page tries the
-// setups in START.tries in order, tightest first, each at every strictness step, and keeps
-// the first whose list lands within START.near of START.target. If none does, it keeps the
-// closest one. early: 3 is Balanced, 4 is Relaxed. strict: true excludes missing figures.
-const START = { target:20, near:4, mq:true, momOn:true, stages:['early'], sigs:['trend','fresh','rsi','accel','room'],
+const STORE = 'mics-screener-v7';
+// What the page opens with, and what Reset everything goes back to: marquee names in early
+// momentum, every early-stage condition ticked except volume. The quality bars stay at the
+// median. A company may miss some rules but must beat START.share percent of them, and the
+// best START.best from each market are kept. START.tries are used in order until the list
+// has at least START.enough companies. early: 3 is Balanced, 4 is Relaxed. strict: true
+// excludes companies with missing figures.
+const START = { share:75, best:10, enough:16, mq:true, momOn:true, stages:['early'], sigs:['trend','fresh','rsi','accel','room'],
                 lens:'industry', tries:[{early:3,strict:true},{early:3,strict:false},{early:4,strict:true},{early:4,strict:false}] };
+// With Best 10 on, a market that has too few names at the chosen share is filled with the
+// next best, never below this share of rules beaten. Those names are marked in the table.
+const FILL_FLOOR = 60;
 
 // How each criterion is shown. 'short' is used in exports, 'name' in the sidebar.
 const CRIT = {
@@ -3408,7 +3419,7 @@ const CRIT = {
 const GROUPS = ['Valuation','Returns','Margins','Balance sheet','Quality scores','Size'];
 
 const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgrs:[], mgrMode:'any', q:'', preset:'tuned', per:true, strict:false,
-            loosen:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
+            loosen:0, share:100, best:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
             momOn:false, early:3, stages:new Set(['early']), sigs:new Set(['trend','fresh','rsi','accel','room','vol']) };
 let FUN = null;                         // how many companies were left after each step, for the report
 let cur = [], lastRuleKey = null, IND_LIVE = new Map(), N_EXCL = 0;
@@ -3513,6 +3524,15 @@ function indRules(name, sec){
   IRC[name]=out; return out;
 }
 const beats = (f,v,bar) => !((f.dir==='min'? v<bar : v>bar) || (f.pos && v<=0));
+// how many of its rules a company beat, and which ones it missed
+const shareMin = () => S.best && S.share<100? Math.min(S.share,FILL_FLOOR) : S.share;
+const shareOf = r => r._share && r._share.n? 100*r._share.w/r._share.n : 0;
+const missList = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].short+' '+ruleNum(m.v,CRIT[m.key].u)+' (rule '+(m.dir==='min'?'\u2265 ':'\u2264 ')+ruleNum(m.bar,CRIT[m.key].u)+')');
+const missNames = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].name.replace(/,.*/,'')).join(', ');
+const shareTxt = () => S.share<100? 'beating at least '+S.share+'% of its rules' : '';
+const bestTxt = () => S.best? 'best '+S.best+' from each market by share of rules beaten' : '';
+// best first: share of rules beaten, then number of superinvestors, then size
+const rankBest = (a,b) => shareOf(b)-shareOf(a) || (b[IX.inv]||0)-(a[IX.inv]||0) || (b[IX.mcap]||0)-(a[IX.mcap]||0);
 function missingCore(r, keys){
   for(const req of (DATA.required||[])){
     const alts=req.split('|').filter(k=>keys.includes(k));
@@ -3589,7 +3609,7 @@ function syncSectors(){
   $('lens-wrap').hidden = S.preset!=='tuned';
   document.querySelectorAll('input[name=lens]').forEach(x=>x.checked=x.value===S.lens);
   $('lens-hint').textContent = S.lens==='both'
-    ? 'A company has to beat its industry and its GICS sector on every rule: the strictest and most robust test.'
+    ? 'A company has to beat its industry and its GICS sector for a rule to count as beaten: the strictest and most robust test.'
     : S.lens==='industry' ? 'Measured against its own TradingView industry. Small industries lean on their sector.'
     : 'Measured against its GICS sector only, as before.';
 }
@@ -3681,7 +3701,7 @@ function syncCriteria(fails, poolN){
     cb.checked=usable && !!S.on[k];
     row.classList.toggle('off', !cb.checked);
     const n=fails? fails[k]||0 : 0;
-    row.querySelector('.cut').textContent = (cb.checked && poolN && usable)? (n? 'removes '+nf0.format(n) : 'removes none') : '';
+    row.querySelector('.cut').textContent = (cb.checked && poolN && usable)? (S.share<100? (n? 'missed by '+nf0.format(n) : 'missed by none') : n? 'removes '+nf0.format(n) : 'removes none') : '';
     if(usable){ avail++; if(cb.checked) on++; }
   });
   $('sv-crit').textContent = on+' of '+avail+' on';
@@ -3883,6 +3903,7 @@ function run(){
       r._vi=[bi,ti]; r._vs=[bs,ts];
     }
     let ok=true, reported=0, nRules=0, keys, bad=0;
+    const sh={w:0,n:0,miss:[]}, tick=(f,v,pass,bar)=>{ sh.n++; pass? sh.w++ : sh.miss.push({key:f.key,v,bar,dir:f.dir}); };
     if(lens && ir){
       keys=ir.map(f=>f.key);
       for(const f of ir){
@@ -3892,7 +3913,8 @@ function run(){
         reported++;
         const okI = !isNum(f.iv) || beats(f,v,f.iv), okS = !isNum(f.sv) || beats(f,v,f.sv);
         const pass = S.lens==='industry'? okI : (okI && okS);
-        if(!pass){ ok=false; fails[f.key]++; bad|=bit(f.key); }
+        if(!f.size) tick(f,v,pass,(!okI||!isNum(f.sv))? f.iv : f.sv);
+        if(!pass){ if(f.size||S.share>=100) ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     } else {
       const rules = per? (cache[sec]=cache[sec]||rulesFor(sec)) : common;
@@ -3902,9 +3924,13 @@ function run(){
         const v=r[IX[f.field]];
         if(v===null||v===undefined){ if(strict){ ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
         reported++;
-        if((f.dir==='min'? v<f.val : v>f.val) || (f.pos && v<=0)){ ok=false; fails[f.key]++; bad|=bit(f.key); }
+        const pass=beats(f,v,f.val), size=f.key==='mcap_min';
+        if(!size) tick(f,v,pass,f.val);
+        if(!pass){ if(size||S.share>=100) ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     }
+    r._share=sh;
+    if(ok && S.share<100 && shareOf(r)<shareMin()) ok=false;
     if(!(bad&1)){ fu.val++; if(!(bad&2)){ fu.ret++; if(!(bad&4)) fu.bal++; } }
     // the same data-coverage guard the script applies, so counts match the workbook
     if(ok && !strict && nRules && DATA.minCoverage>0 && reported/nRules<DATA.minCoverage) ok=false;
@@ -3915,6 +3941,12 @@ function run(){
     const st=momStage(r); r._stage=st; stageCt[st]=(stageCt[st]||0)+1;
     if(S.momOn && !S.stages.has(st)) continue;
     out.push(r);
+  }
+  fu.early=out.length;
+  if(S.best){
+    out.sort(rankBest);
+    const us=out.filter(r=>r[IX.ctry]==='United States').slice(0,S.best), non=out.filter(r=>r[IX.ctry]!=='United States').slice(0,S.best);
+    const keep=new Set(us.concat(non)); out.splice(0,out.length,...out.filter(r=>keep.has(r)));
   }
   cur=out; N_EXCL=nExcl; FUN=Object.assign(fu,{pool:poolN, pass:fu.pass||0});
   $('c-us').textContent=nf0.format(nUS); $('c-non').textContent=nf0.format(nNon); $('c-mq').textContent=nf0.format(nMq);
@@ -3939,6 +3971,8 @@ function summary(){
   if(perOn()) bits.push('each company judged on its own sector\'s rules');
   else if(isMulti()) bits.push('one rule set applied to every ticked sector');
   else bits.push(ruleSector()+' rules');
+  if(S.share<100) bits.push(shareTxt());
+  if(S.best) bits.push(bestTxt());
   if(S.loosen) bits.push((S.loosen>0? 'loosened by ' : 'tightened by ')+Math.abs(S.loosen)+' percentile points');
   if(S.momOn) bits.push('momentum: '+([...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', ')||'none')+(S.stages.has('early')? ' ('+EL().name.toLowerCase()+')' : ''));
   const off=DATA.filters.filter(f=>!S.on[f.key]).length;
@@ -3950,9 +3984,14 @@ function summary(){
   const beat=50-S.loosen, grp=S.preset==='tuned'? 'its own sector' : 'the whole market';
   $('s-mid').textContent = 'Median';
   $('s-out').textContent = S.loosen===0? 'Median' : 'Beat '+beat+'%';
+  const howMany = S.share<100? 'at least '+S.share+'% of its rules' : 'every rule';
   const note = S.preset==='tuned'? ' (banks, property and utilities start higher)' : '';
-  $('s-sub').textContent = (S.loosen===0? 'A company must beat the typical company of '+grp+' on every rule'
-                                        : 'A company must beat '+beat+'% of '+grp+' on every rule')+note;
+  $('s-sub').textContent = (S.loosen===0? 'A company must beat the typical company of '+grp+' on '+howMany
+                                        : 'A company must beat '+beat+'% of '+grp+' on '+howMany)+note;
+  $('share').value=String(S.share); $('best').checked=!!S.best;
+  const fill=S.share<100? cur.filter(r=>shareOf(r)<S.share).length : 0;
+  $('best-hint').textContent = (S.best? 'Ranked by share of rules beaten.'
+    + (S.share>FILL_FLOOR&&S.share<100? ' A market with too few names at '+S.share+'% is filled with the next best, down to '+FILL_FLOOR+'%. '+(fill? nf0.format(fill)+' such '+(fill===1?'name is':'names are')+' marked with * in the table.' : 'None needed today.') : '') : '');
   $('preset-hint').textContent = S.preset==='tuned'
     ? 'Each sector gets its own bars: the median company of that sector, on only the measures that fit its business. P/E is compared with the sector\'s quality peers. Financials, Real Estate and Utilities use fewer rules, so each of their bars sits higher (70th, 55th, 55th percentile) to keep passing about as hard as elsewhere. Recomputed on every run.'
     : 'One set of bars for every sector: the median company of the whole market. The like-for-like view, so banks, property and utilities rarely pass.';
@@ -3966,6 +4005,9 @@ function summary(){
 // ---------------------------------------------------------------- table
 const COLS = [
   {k:'co',   h:'Company', cls:'co', sort:r=>(r[IX.name]||'').toLowerCase()},
+  {k:'share', h:'Rules beaten', sort:r=>r._share&&r._share.n? shareOf(r) : null, fmt:r=>{ const x=r._share; if(!x||!x.n) return '<span class="na">-</span>';
+    const low=S.share<100 && shareOf(r)<S.share;
+    return '<span class="peer" title="'+esc(x.miss.length? 'Missed: '+missList(r).join('; ') : 'Beat every rule')+'"><span class="'+(x.w===x.n?'ok':'')+'">'+x.w+'/'+x.n+'</span>'+(low?' *':'')+'</span>'; }},
   {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
   {k:'gics', h:'Sector', cls:'l', sort:r=>SEC[r[IX.gics]]||'zz', fmt:r=>esc(SEC[r[IX.gics]]||'Unclassified')},
   {k:'indn', h:'Industry', cls:'l', sort:r=>indName(r).toLowerCase()||'zz', fmt:r=>esc(indName(r)||'-')},
@@ -4041,7 +4083,7 @@ function renderTable(){
     if(S.sortKey===c.k) S.sortDir=-S.sortDir; else { S.sortKey=c.k; S.sortDir=((c.cls==='l'&&c.k!=='inv')||c.k==='co')?1:-1; }
     S.page=1; renderTable(); save();
   });
-  const c=COLS.find(x=>x.k===S.sortKey)||COLS[3];
+  const c=COLS.find(x=>x.k===S.sortKey)||COLS.find(x=>x.k==='gics');
   const key=c.sort||(r=>getv(c,r));
   const rows=[...cur].sort((x,y)=>{
     const a=key(x), b=key(y);
@@ -4114,6 +4156,11 @@ function selectionLabel(){
 // the same spread the bars came from (its own sector for the tuned set, the whole market for
 // the same-for-all set).
 function passReasons(r){
+  const o=passReasonsAll(r), x=r._share;
+  if(x && x.miss.length) o.passed='Beat '+x.w+' of '+x.n+' rules, missed '+missNames(r);
+  return o;
+}
+function passReasonsAll(r){
   const key=r[IX.gics], g=(key===null||key===undefined)? DATA.allLabel : SEC[key];
   const nm=indName(r), ir=(lensOn() && nm)? indRules(nm,g) : null;
   if(ir){
@@ -4204,6 +4251,8 @@ function exportData(){
     ? sectorsInPlay().map(g=>({sector: g===DATA.allLabel? 'Unclassified' : g, rules: asRules(rulesFor(g))}))
     : [{sector: isMulti()? 'Every ticked sector' : ruleSector(), rules: asRules(rulesFor(null))}];
   const strictTxt = (S.loosen? (S.loosen>0? ', loosened by ' : ', tightened by ')+Math.abs(S.loosen)+' percentile points' : '')
+    + (S.share<100? '; a company must beat at least '+S.share+'% of its rules, not all of them' : '')
+    + (S.best? '; '+bestTxt()+(S.share>FILL_FLOOR&&S.share<100? ', filled down to '+FILL_FLOOR+'% where a market has too few' : '') : '')
     + (S.momOn? '; momentum stage: '+([...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', ')||'none')+(S.stages.has('early')? ' ('+EL().name.toLowerCase()+')' : '') : '');
   const rows=cur.map(r=>({
     sym:r[IX.sym], name:r[IX.name], sector:SEC[r[IX.gics]]||'Unclassified',
@@ -4215,7 +4264,8 @@ function exportData(){
     mom:MOM_LABEL[r._stage||momStage(r)], momScore:momScore(r),
     ...(()=>{ const pr=passReasons(r), dc=deepCard(r);
       const join=a=>(a||[]).map(x=>String(x).replace(/\.$/,'')).join('; ');
-      return { passed:pr.passed, why:pr.why, close:pr.close,
+      const sh=r._share||{w:0,n:0,miss:[]};
+      return { beat:sh.w, judged:sh.n, missed:missList(r), passed:pr.passed, why:pr.why, close:pr.close,
         dScore:dc? dc.s : null, dOp:dc? dc.o : 'Not scored', dQ:dc? dc.q : null, dF:dc? dc.f : null,
         dV:dc? dc.v : null, dM:dc? dc.m : null, dG:dc? dc.g : null, dCov:dc? dc.c : null,
         dLifts:dc? (dc.l||[]) : [], dDrags:dc? (dc.d||[]) : [], dFlags:dc? (dc.x||[]) : [],
@@ -4232,7 +4282,7 @@ function exportData(){
     sectorsLabel:selectionLabel(),
     region:S.us&&S.non? 'US and non-US' : S.us? 'US listed only' : 'Listed outside the US only',
     universe:S.mgrs.length? 'Held by '+(S.mgrs.length>1? (S.mgrMode==='all'? 'all of: ' : 'any of: ') : '')+S.mgrs.join('; ') : S.mq? 'Superinvestor holdings only' : 'All stocks',
-    mode:(S.preset==='tuned'? (S.lens==='both'? 'Tuned, compared with both its industry and its GICS sector: a company must beat both medians on every rule'
+    mode:(S.preset==='tuned'? (S.lens==='both'? 'Tuned, compared with both its industry and its GICS sector: a rule counts as beaten only when both medians are beaten'
         : S.lens==='industry'? 'Tuned, compared with its own industry (small industries lean on their sector)'
         : 'Sector-tuned: every bar is the median of its own sector (Financials 70th, Real Estate and Utilities 55th percentile)')
         : 'The same thresholds for every sector: the whole-market median')+strictTxt
@@ -4372,17 +4422,22 @@ function reportContext(nClosing){
   put(f.scope, 'Chosen sectors and markets', selectionLabel()+', '+mk+(S.q.trim()? ', matching "'+S.q.trim()+'"' : ''));
   put(f.held, 'Marquee ownership', S.mgrs.length? 'Held by '+(S.mgrs.length===1? S.mgrs[0] : (S.mgrMode==='all'? 'all ' : 'at least one ')+'of the '+S.mgrs.length+' chosen investors') : 'Held by at least one marquee investor');
   put(f.pool, 'Operating companies only', 'Investment funds taken out');
-  put(f.val, 'Valuation', 'A price to earnings ratio at or below the level set for its peers');
-  put(f.ret, 'Profitability', 'Returns on capital and margins, including free cash flow');
-  put(f.bal, 'Balance sheet and quality', 'Debt, liquidity, interest cover, quality scores and size');
-  put(f.pass, 'Complete figures', 'Enough of the figures reported, including the core ones');
-  put(cur.length, 'Price trend', 'Stage: '+[...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', '));
+  if(S.share<100) put(f.pass, 'Quality rules', 'Beats at least '+shareMin()+'% of the rules set for its peers, with the core figures reported');
+  else {
+    put(f.val, 'Valuation', 'A price to earnings ratio at or below the level set for its peers');
+    put(f.ret, 'Profitability', 'Returns on capital and margins, including free cash flow');
+    put(f.bal, 'Balance sheet and quality', 'Debt, liquidity, interest cover, quality scores and size');
+    put(f.pass, 'Complete figures', 'Enough of the figures reported, including the core ones');
+  }
+  if(S.momOn) put(f.early, 'Price trend', 'Stage: '+[...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', '));
+  if(S.best) put(cur.length, 'Best '+S.best+' from each market', 'Ranked by the share of rules beaten');
   const beat=50-S.loosen, same=S.preset!=='tuned';
   const ruleNote=(same? 'The same rules apply to every sector.' : S.lens==='both'&&lensOn()? 'Sector levels are shown. A company also had to clear the same rule set at the level of its own industry.'
       : lensOn()? 'Each company was judged on its own industry. The sector levels are shown as a guide.' : 'Each company was judged on the rules of its own sector.')
-    + (S.loosen? ' Most levels sit where a company beats '+beat+'% of its peers.' : ' Most levels are the median of the peer group.');
+    + (S.loosen? ' Most levels sit where a company beats '+beat+'% of its peers.' : ' Most levels are the median of the peer group.')
+    + (S.share<100? ' A company did not have to beat every rule: it needed at least '+shareMin()+'% of them.' : '');
   return { rows, meta:D.meta, universe:{n:ROWS.length, med:worldMedians()}, nManagers:DATA.managers.length, nClosing:nClosing||13, live:rows.some(r=>r.deep)? {when:when(LIVE_RUN)} : null,
-    funnel:{steps, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
+    funnel:{steps, mostly:S.share<100, best:S.best, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
     monthYear:new Date(DATA.stamp.iso+'T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),
     opt:{ title:$('rd-title').value.trim()||'Global Equity Research', client:$('rd-client').value.trim(), profiles:$('rd-prof').checked, firm:$('rd-firm').checked, opinion:$('rd-op').checked,
       ruleNote, blankNote:S.strict? 'A company with any of these figures missing was left out.' : 'A company could miss some figures, as long as at least '+Math.round(DATA.minCoverage*100)+'% of them were reported.' } };
@@ -4405,7 +4460,7 @@ function downloadCsv(){
   const head=['Ticker','Company','Sector','Country','Market cap (USD)','P/E','Fwd P/E','ROE %','ROA %','ROIC %',
     'Op margin %','Net margin %','FCF margin %','Debt/equity','Interest cover','Current ratio','Altman Z','Piotroski',
     '1 month %','3 months %','6 months %','YTD %','1 year %','5 year a year %','Momentum','Momentum score','Price','Currency','Superinvestor held','Superinvestors holding','Held by (% of their portfolio)','ISIN',
-    'Industry','Rules beaten vs industry','Rules beaten vs GICS sector','Beats both','Why it passed','Closest call','Deep score','Deep opinion','Deep quality','Deep financial strength','Deep valuation','Deep momentum','Lifting the score','Holding it back'];
+    'Industry','Rules beaten vs industry','Rules beaten vs GICS sector','Beats both','Rules result','Rules missed','Why it passed','Closest call','Deep score','Deep opinion','Deep quality','Deep financial strength','Deep valuation','Deep momentum','Lifting the score','Holding it back'];
   const q=v=>{ if(v===null||v===undefined||Number.isNaN(v)) return ''; const s=String(v);
     return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s; };
   const body=cur.map(r=>[r[IX.sym],r[IX.name],SEC[r[IX.gics]]||'Unclassified',r[IX.ctry],r[IX.mcap],r[IX.pe],r[IX.fpe],
@@ -4413,7 +4468,7 @@ function downloadCsv(){
     r[IX.m1],r[IX.m3],r[IX.m6],r[IX.ytd],r[IX.y1],cagr(r[IX.y5]),MOM_LABEL[r._stage||momStage(r)],momScore(r),r[IX.px],r[IX.ccy],r[IX.mq]?'Yes':'',r[IX.mq]?r[IX.inv]:'',holderTxt(r),r[IX.isin]]
     .concat((()=>{ const pr=passReasons(r), dc=deepCard(r), j=a=>(a||[]).join('; ');
       return [indName(r), r._vi? r._vi[0]+'/'+r._vi[1] : '', r._vs? r._vs[0]+'/'+r._vs[1] : '',
-              (r._vi&&r._vs)? ((r._vi[0]===r._vi[1]&&r._vs[0]===r._vs[1])? 'Yes' : 'No') : '', pr.why, pr.close, dc&&dc.s, dc? dc.o : 'Not scored', dc&&dc.q, dc&&dc.f, dc&&dc.v, dc&&dc.m,
+              (r._vi&&r._vs)? ((r._vi[0]===r._vi[1]&&r._vs[0]===r._vs[1])? 'Yes' : 'No') : '', pr.passed, missList(r).join('; '), pr.why, pr.close, dc&&dc.s, dc? dc.o : 'Not scored', dc&&dc.q, dc&&dc.f, dc&&dc.v, dc&&dc.m,
               dc? j(dc.l) : '', dc? j((dc.x||[]).map(x=>'Red flag: '+x).concat(dc.d||[])) : '']; })()).map(q).join(','));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+head.join(',')+'\n'+body.join('\n')],{type:'text/csv'}));
@@ -4444,7 +4499,7 @@ function rulesSig(){
 }
 function save(){
   try{ sessionStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgrs:S.mgrs, mgrMode:S.mgrMode, preset:S.preset,
-    per:S.per, strict:S.strict, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
+    per:S.per, strict:S.strict, share:S.share, best:S.best, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length})); }catch(e){}
 }
 function restore(){
@@ -4454,28 +4509,24 @@ function restore(){
     if(!o || o.nsec!==SEC.length) return false;
     if(o.sig!==rulesSig()) return false;   // the rules were rebuilt since this was saved
     Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgrs:(o.mgrs||(o.mgr?[o.mgr]:[])).filter(n=>DATA.managers.includes(n)), mgrMode:o.mgrMode==='all'?'all':'any', preset:o.preset, per:o.per, strict:o.strict,
-      loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
+      share:o.share||100, best:o.best||0, loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
     return true;
   }catch(e){ return false; }
 }
 function defaults(){
   Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:START.mq, mgrs:[], mgrMode:'any', q:'',
-    preset:DATA.mode, per:DATA.perSector, strict:START.tries[0].strict, loosen:0, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
+    preset:DATA.mode, per:DATA.perSector, strict:START.tries[0].strict, share:START.share, best:START.best, loosen:0, page:1, perPage:50, sortKey:'share', sortDir:-1,
     lens:START.lens, indOff:new Set(), momOn:START.momOn, early:START.tries[0].early, stages:new Set(START.stages), sigs:new Set(START.sigs)});
   resetRules();
   startSetup();
 }
 function startSetup(){
-  // steps run from strictest to loosest; on a tie the tighter one stays
-  const use=(t,l)=>{ if(S.early!==t.early) ROWS.forEach(r=>{ delete r._sig; }); S.early=t.early; S.strict=t.strict; S.loosen=l; };
-  let best=null, gap=Infinity;
-  ROWS.forEach(r=>{ delete r._sig; });
-  for(const t of START.tries){
-    for(let l=-25;l<=25;l+=5){ use(t,l); run(); const g=Math.abs(cur.length-START.target); if(g<gap){ gap=g; best=[t,l]; } }
-    if(gap<=START.near) break;
-  }
-  use(...best);
+  // the first setup that gives enough companies, or the one that gives the most
+  let best=START.tries[0], most=-1;
+  const use=t=>{ S.early=t.early; S.strict=t.strict; ROWS.forEach(r=>{ delete r._sig; }); };
+  for(const t of START.tries){ use(t); run(); if(cur.length>most){ most=cur.length; best=t; } if(most>=START.enough) break; }
+  use(best);
 }
 function syncControls(){
   $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
@@ -4513,6 +4564,8 @@ function init(){
   document.querySelectorAll('input[name=preset]').forEach(r=>r.onchange=e=>{ S.preset=e.target.value; lastRuleKey=null; changed(true); });
   $('per').onchange=e=>{ S.per=e.target.checked; changed(true); };
   $('strict').onchange=e=>{ S.strict=e.target.checked; changed(); };
+  $('share').onchange=e=>{ S.share=+e.target.value; changed(); };
+  $('best').onchange=e=>{ S.best=e.target.checked? START.best : 0; changed(); };
   $('s-rng').oninput=e=>{ S.loosen=parseInt(e.target.value,10); clearTimeout(inputTimer); inputTimer=setTimeout(()=>changed(),60); };
   $('e-rng').oninput=e=>{ S.early=parseInt(e.target.value,10); ROWS.forEach(r=>{ delete r._sig; });
     // moving it means the user wants early names, so switch the stage filter on
@@ -4814,7 +4867,7 @@ const XP = (() => {
     const wcols = [
       ['sym', 'Ticker', 10], ['name', 'Company', 30], ['sector', 'GICS sector', 20], ['ind', 'Industry', 24],
       ['vsI', 'Rules beaten vs industry', 10], ['vsS', 'Rules beaten vs GICS sector', 10], ['both', 'Beats both', 8],
-      ['passed', 'Screen', 14], ['why', 'Why it passed: its strongest figures', 52],
+      ['passed', 'Screen', 30], ['why', 'Why it passed: its strongest figures', 52],
       ['close', 'Closest call: its weakest figure against the bar', 40],
       ['dScore', 'Deep score (of 100)', 10], ['dOp', 'Deep opinion', 12],
       ['dQ', 'Quality', 8], ['dF', 'Financial strength', 9], ['dV', 'Valuation', 9], ['dM', 'Momentum', 9],
@@ -5181,7 +5234,7 @@ const XP = (() => {
       sl.addText(bullets((r.whyList || []).map(x => x.txt + ', ' + x.where)),
         { x: xM, y: 2.1, w: wM, h: 1.05, fontFace: BODY, fontSize: 9.5, color: INK, valign: 'top', margin: 0 });
       heading(sl, 'Closest call', xM, 3.2);
-      sl.addText((r.closeTxt ? r.closeTxt + '. The figure with the least room above its bar. ' : '') + (r.passed ? r.passed + '.' : ''),
+      sl.addText((r.missed && r.missed.length ? 'Missed: ' + r.missed.join('; ') + '. ' : r.closeTxt ? r.closeTxt + '. The figure with the least room above its bar. ' : '') + (r.passed ? r.passed + '.' : ''),
         { x: xM, y: 3.6, w: wM, h: 0.75, fontFace: BODY, fontSize: 9.5, color: INK, valign: 'top', margin: 0 });
 
       // top right: what the deep scorecard says
