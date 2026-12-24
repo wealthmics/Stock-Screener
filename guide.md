@@ -151,7 +151,7 @@ The numbers beside the market ticks count the companies in the ticked sectors, b
 
 ## 4. Screener: rule sets
 
-By default every company must beat the median company of its own sector on each measure that fits its business. On the 21 October 2026 data that leaves 1,611 of 30,000 companies.
+With Strictness at Median, every company must beat the median company of its own sector on each measure that fits its business. On the 21 October 2026 data that leaves 1,611 of 30,000 companies.
 
 ### 4.1 The two threshold sets
 
@@ -239,7 +239,7 @@ The All Sectors sheet of the workbook is the union of the 11 sector screens, plu
 
 ### 4.6 Missing figures and the coverage guard
 
-By default a blank figure is ignored, so a company is judged on what it reports. To stop a company passing on almost no data, it must report at least 60% of the rules applied to it (`MIN_DATA_COVERAGE = 0.6`). Tick Exclude companies with missing figures to reject any company with a blank in any applied rule.
+With Exclude companies with missing figures unticked, a blank figure is ignored, so a company is judged on what it reports. To stop a company passing on almost no data, it must report at least 60% of the rules applied to it (`MIN_DATA_COVERAGE = 0.6`). Tick Exclude companies with missing figures to reject any company with a blank in any applied rule.
 
 ## 5. Screener: criteria reference
 
@@ -474,7 +474,9 @@ The Excel and PowerPoint exports are built in the browser with ExcelJS and PptxG
 
 ### 8.7 Saved settings and the script
 
-- The browser remembers your ticks, values, slider, momentum choices, sort and rows per page. Reset everything returns to the defaults.
+- The page opens on the marquee early momentum list: only companies superinvestors hold, US and non-US, compared with their industry, with every early-stage condition ticked except Volume confirms. It aims for about 20 companies. It tries How early at Balanced first, across every strictness step, and moves to Relaxed only if Balanced finds too few; companies with missing figures are let in only when needed. The controls show the setup in use, which can differ from day to day.
+- A refresh keeps your ticks, values, slider, momentum choices, sort and rows per page in that tab. A new tab or a new visit starts from the opening list, and so does Reset everything.
+- To change the opening list, edit `START` in marquee_screener.py. `target` is the number of companies to aim for, `sigs` the ticked conditions, and `tries` the setups in the order they are tried.
 - Copy rules for the script copies the current bars, after strictness, as a ready block: paste it into `TUNED_OVERRIDES` (sector-tuned) or `SECTOR_OVERRIDES` (same for all) in marquee_screener.py to make them permanent.
 - Index analysis in the header opens the index page of the deep analysis app. Guide opens this guide.
 
