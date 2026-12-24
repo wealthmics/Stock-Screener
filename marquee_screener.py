@@ -4104,8 +4104,9 @@ const COLS = [
   {k:'share', h:'Rules beaten', sort:r=>r._share&&r._share.n? shareOf(r) : null, fmt:r=>{ const x=r._share; if(!x||!x.n) return '<span class="na">-</span>';
     const low=S.share<100 && (shareOf(r)<S.share || r._tier || (S.score && r._why.length));
     return '<span class="peer" title="'+esc((x.miss.length? 'Missed: '+missList(r).join('; ') : 'Beat every rule')+(r._tier? '. Let in to reach '+S.best+' a market: '+r._why.join(', ') : S.score&&r._why.length? '. Note: '+r._why.join(', ') : ''))+'"><span class="'+(x.w===x.n?'ok':'')+'">'+x.w+'/'+x.n+'</span>'+(low?' *':'')+'</span>'; }},
-  {k:'mics', h:'MICS score', sort:r=>micsOf(r), fmt:r=>{ const v=micsOf(r); return v===null? '<span class="na">-</span>' : '<b>'+nf0.format(v)+'</b>'; }},
-  {k:'ahead', h:'Outlook', cls:'l', sort:r=>-warnings(r).length, fmt:r=>{ const w=warnings(r), a=aheadOf(r), g=a? a.g : [];
+  // hidden columns still sort the list; the score and the outlook are shown in the investor report
+  {k:'mics', hide:true, h:'MICS score', sort:r=>micsOf(r), fmt:r=>{ const v=micsOf(r); return v===null? '<span class="na">-</span>' : '<b>'+nf0.format(v)+'</b>'; }},
+  {k:'ahead', hide:true, h:'Outlook', cls:'l', sort:r=>-warnings(r).length, fmt:r=>{ const w=warnings(r), a=aheadOf(r), g=a? a.g : [];
     const t=w.concat(g).join('. ')||(a? 'No warning in the sources checked. News can be missed' : '');
     return '<span title="'+esc(t)+'">'+(w.length? '<b>'+w.length+' warning'+(w.length===1?'':'s')+'</b>' : a? (g.length? 'Checked, improving' : 'Checked, no warning') : '-')+'</span>'; }},
   {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
@@ -4175,7 +4176,7 @@ function cell(c,r){
 }
 function renderTable(){
   const th=$('thead');
-  th.innerHTML=COLS.map((c,i)=>'<th class="'+(c.cls||'')+'" data-i="'+i+'" scope="col" aria-sort="'+
+  th.innerHTML=COLS.map((c,i)=>c.hide? '' : '<th class="'+(c.cls||'')+'" data-i="'+i+'" scope="col" aria-sort="'+
     (S.sortKey===c.k?(S.sortDir<0?'descending':'ascending'):'none')+'">'+esc(c.h)+
     '<span class="ar">'+(S.sortKey===c.k?(S.sortDir<0?' \u25be':' \u25b4'):'')+'</span></th>').join('');
   th.querySelectorAll('th').forEach(e=>e.onclick=()=>{
@@ -4195,7 +4196,7 @@ function renderTable(){
   const pages=Math.max(1,Math.ceil(rows.length/S.perPage));
   S.page=Math.min(S.page,pages);
   const from=(S.page-1)*S.perPage, slice=rows.slice(from, from+S.perPage);
-  $('tbody').innerHTML=slice.map(r=>'<tr>'+COLS.map(c=>cell(c,r)).join('')+'</tr>').join('');
+  $('tbody').innerHTML=slice.map(r=>'<tr>'+COLS.map(c=>c.hide? '' : cell(c,r)).join('')+'</tr>').join('');
   const empty=!rows.length;
   $('empty').hidden=!empty; document.querySelector('#tw table').style.display=empty?'none':'';
   if(empty){
