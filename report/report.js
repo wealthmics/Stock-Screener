@@ -21,7 +21,7 @@ const RP = (() => {
   const ok = v => v !== null && v !== undefined && typeof v === 'number' && !Number.isNaN(v);
   const grp = (v, d) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   const F = {
-    x: v => ok(v) ? grp(v, 1) + 'x' : '-', pct: v => ok(v) ? grp(v, 1) + '%' : '-', n2: v => ok(v) ? grp(v, 2) : '-',
+    x: v => ok(v) ? grp(v, 1) + 'x' : '-', pct: v => ok(v) ? grp(v, 1) + '%' : '-', n2: v => ok(v) ? grp(v, 2).replace(/^-0\.00$/, '0.00') : '-',
     int: v => ok(v) ? grp(v, 0) : '-', sgn: v => ok(v) ? (v > 0 ? '+' : '') + grp(v, 1) + '%' : '-',
     usd: v => !ok(v) ? '-' : v >= 1e12 ? '$' + grp(v / 1e12, 1) + 'tn' : v >= 1e10 ? '$' + grp(v / 1e9, 0) + 'bn'
       : v >= 1e9 ? '$' + grp(v / 1e9, 1) + 'bn' : '$' + grp(v / 1e6, 0) + 'm',
@@ -64,7 +64,7 @@ const RP = (() => {
     for (let i = 0; i < 3 && suf.test(s) && s.replace(suf, '').length > 2; i++) s = s.replace(suf, '');
     return s.replace(/[,&\s]+$/, '') || String(n || '');
   }
-  const mgr = n => { const i = n.indexOf(' - '); return i < 0 ? { who: n, firm: '' } : { who: n.slice(0, i), firm: n.slice(i + 3) }; };
+  const mgr = n => { n = n.replace('Bill & Melinda Gates Foundation', 'Gates Foundation'); const i = n.indexOf(' - '); return i < 0 ? { who: n, firm: '' } : { who: n.slice(0, i), firm: n.slice(i + 3) }; };
   const inv = r => r.mq ? Math.max(r.inv || 0, (r.hs || []).length, 1) : 0;
   const REGION = {};
   [['Americas outside the US', 'Canada,Brazil,Mexico,Chile,Colombia,Peru,Argentina,Uruguay,Panama,Puerto Rico,Costa Rica'],
@@ -332,15 +332,17 @@ const RP = (() => {
         if (colsI.length > 1 && RR.length > 1) for (let i = 0; i < RR.length; i += per2) {
           const p = add('Marquee investors', 'Who holds what', `Share of each investor\u2019s own portfolio. A darker cell is a larger commitment. An empty cell means no reported holding. The last column counts investors not shown here.${RR.length > per2 ? ` Page ${i / per2 + 1} of ${Math.ceil(RR.length / per2)}.` : ''}`);
           const cw = Math.min(1.1, (CW - 2.9) / (colsI.length + 1));
+          // the heading row grows with the longest name, so no name runs out of it
+          const hH = Math.max(0.52, ...colsI.map(n => textH(mgr(n).who, cw - 0.14, 9, true) + 0.1));
           p.table([{ h: 'Company', w: 2.9 }].concat(colsI.map(n => ({ h: mgr(n).who, w: cw, a: 'center' })), [{ h: 'Other holders', w: cw, a: 'center' }]),
             RR.slice(i, i + per2).map(r => [{ s: label(r), b: true }].concat(colsI.map(n => { const h = (r.hs || []).find(x => x.name === n); if (!h) return '';
-              const v = h.pct || 0; return { s: pos(h.pct), f: v >= 5 ? NAVY : v >= 2 ? TAN : TAN2, c: v >= 5 ? WHITE : INK, b: v >= 5 }; }), [others(r) ? '+' + others(r) : ''])), X0, 1.78, { rowH: fitRow(Math.min(per2, RR.length), 4.5, 0.295), headH: 0.52, size: 10, headSize: 9, plain: true }); } }
+              const v = h.pct || 0; return { s: pos(h.pct), f: v >= 5 ? NAVY : v >= 2 ? TAN : TAN2, c: v >= 5 ? WHITE : INK, b: v >= 5 }; }), [others(r) ? '+' + others(r) : ''])), X0, 1.78, { rowH: fitRow(Math.min(per2, RR.length), 5.02 - hH, 0.295), headH: hH, size: 10, headSize: 9, plain: true }); } }
     }
 
     // ---- 9. quality against momentum
     { const D = rows.filter(r => ok(r.roe) && ok(r.y1));
       if (D.length >= 4) {
-        const p = add('Comparison', 'Profitability against the past year', 'Return on equity against one year price return. A larger circle means more marquee holders.');
+        const p = add('Comparison', 'Profitability against the past year', `Return on equity against one year price return. A larger circle means more marquee holders.${D.length < N ? ` Not shown, as a figure is not reported: ${rows.length - D.length > 6 ? nw(N - D.length) + ' companies' : list(rows.filter(r => !D.includes(r)).map(r => r.sym))}.` : ''}`);
         section('Side by side comparison', 'Profitability, price, cash, ownership and financial strength');
         const q = (a, f) => { a = a.slice().sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.max(0, Math.round(f * (a.length - 1))))]; };
         const xs = D.map(r => r.y1), ys = D.map(r => r.roe), step = v => v > 150 ? 100 : v > 80 ? 50 : v > 40 ? 20 : 10;
@@ -446,7 +448,7 @@ const RP = (() => {
       return bits;
     }
     function reasons(r) {
-      const txt = s => String(s).replace(/superinvestors? tracked on Dataroma/, x => x.startsWith('superinvestors') ? 'marquee investors' : 'marquee investor').replace(/\.$/, '') + '.';
+      const txt = s => String(s).replace(/ since (\d+) days ago/, (_, d) => ` for ${F.int(+d)} days`).replace(/superinvestors? tracked on Dataroma/, x => x.startsWith('superinvestors') ? 'marquee investors' : 'marquee investor').replace(/\.$/, '') + '.';
       const why = (r.whyList || []).filter(x => !(r.pn && (/^P\/E/.test(x.txt) || r.pn.gain && /^(Net margin|ROA|ROE)/.test(x.txt)))).map(x => txt(x.txt + ', ' + x.where)); (r.dLifts || []).forEach(l => { const w = l.split(' of ')[0].toLowerCase();
         const same = SAME[w];
         if (!same || !why.some(z => z.startsWith(same))) why.push(txt(l)); });
