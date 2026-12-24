@@ -241,6 +241,12 @@ The All Sectors sheet of the workbook is the union of the 11 sector screens, plu
 
 With Exclude companies with missing figures unticked, a blank figure is ignored, so a company is judged on what it reports. To stop a company passing on almost no data, it must report at least 60% of the rules applied to it (`MIN_DATA_COVERAGE = 0.6`). Tick Exclude companies with missing figures to reject any company with a blank in any applied rule.
 
+### 4.7 Rules a company must beat, and the best 10
+
+Every rule is the strict test: one miss and the company is out. The other choices let a company miss some rules, as long as it beats the chosen share of the rules it reports. The market cap minimum always applies. The Rules beaten column shows the result, such as 11/13, and hovering over it lists the rules missed.
+
+Best 10 from each market only keeps 10 US and 10 non-US companies, ranked by share of rules beaten, then by number of superinvestors, then by market cap. If a market has fewer than 10 at the chosen share, the next best fill the gap, down to 60%. Those names carry a * in the table. The investor report and the exports name the rules each company missed.
+
 ## 5. Screener: criteria reference
 
 The screener has 15 criteria in six groups. TradingView calculates every figure; the formulas below are the standard definitions, so treat them as what the number means rather than a recalculation.
@@ -474,9 +480,9 @@ The Excel and PowerPoint exports are built in the browser with ExcelJS and PptxG
 
 ### 8.7 Saved settings and the script
 
-- The page opens on the marquee early momentum list: only companies superinvestors hold, US and non-US, compared with their industry, with every early-stage condition ticked except Volume confirms. It aims for about 20 companies. It tries How early at Balanced first, across every strictness step, and moves to Relaxed only if Balanced finds too few; companies with missing figures are let in only when needed. The controls show the setup in use, which can differ from day to day.
+- The page opens on the marquee early momentum list: only companies superinvestors hold, compared with their industry, Strictness at Median, at least 75% of rules beaten, the best 10 from each market, and every early-stage condition ticked except Volume confirms. How early starts at Balanced with missing figures excluded. If fewer than 16 companies are found, missing figures are allowed first, then Relaxed is used.
 - A refresh keeps your ticks, values, slider, momentum choices, sort and rows per page in that tab. A new tab or a new visit starts from the opening list, and so does Reset everything.
-- To change the opening list, edit `START` in marquee_screener.py. `target` is the number of companies to aim for, `sigs` the ticked conditions, and `tries` the setups in the order they are tried.
+- To change the opening list, edit `START` in marquee_screener.py. `share` is the percentage of rules to beat, `best` the number kept from each market, `sigs` the ticked conditions, and `tries` the setups in the order they are tried.
 - Copy rules for the script copies the current bars, after strictness, as a ready block: paste it into `TUNED_OVERRIDES` (sector-tuned) or `SECTOR_OVERRIDES` (same for all) in marquee_screener.py to make them permanent.
 - Index analysis in the header opens the index page of the deep analysis app. Guide opens this guide.
 
