@@ -270,7 +270,7 @@ const RP = (() => {
         R.map(r => [{ s: r.sector, b: true }].concat(used.map(l => r.rules[l] || '-'))), X0, 1.9, { rowH: 0.36, headH: 0.5, size: used.length > 12 ? 9 : 10, headSize: 9 });
       const y = 1.9 + 0.5 + R.length * 0.36 + 0.2;
       if (y < 6.3) p.bullets(['A dash means the rule is not used for that sector, because the measure does not describe that kind of business well. Debt ratios for a bank are one example.',
-        opt.blankNote, 'Investment funds are not screened. A company must report its P/E, its operating margin and its return on capital or equity.'], X0, y, CW, { size: 11, h: BOTTOM - y }); }
+        opt.blankNote, opt.aheadNote, 'Investment funds are not screened. A company must report its P/E, its operating margin and its return on capital or equity.'].filter(Boolean), X0, y, CW, { size: 11, h: BOTTOM - y }); }
 
     // ---- 7. where the list comes from
     { const p = add('Portfolio view', 'Where the list is invested', 'Every company counts equally. These are shares of names, not recommended weights.');
@@ -430,7 +430,7 @@ const RP = (() => {
       const peer = useI ? im : sm, pn = useI ? 'industry' : 'sector';
       const nmS = r.nm;
       bits.push(r.ind ? `${nmS} operates in the ${(/^[A-Z][a-z]/.test(r.ind) ? r.ind.toLowerCase() : r.ind).replace(/\//g, ', ').replace(/: (.*)$/, ' ($1)')} industry and is registered in ${country(r.ctry)}.` : `${nmS} is registered in ${country(r.ctry)}.`);
-      if (ok(r.pe) && r.pe > 0) bits.push(`The shares trade at ${F.x(r.pe)} trailing earnings${ok(peer.pe) ? `, ${r.pe < peer.pe * 0.97 ? 'below' : r.pe > peer.pe * 1.03 ? 'above' : 'in line with'} the ${pn} median of ${F.x(peer.pe)}` : ''}${ok(r.fpe) && r.fpe > 0 ? `, and at ${F.x(r.fpe)} expected earnings` : ''}.`);
+      if (ok(r.pe) && r.pe > 0) bits.push(`The shares trade at ${F.x(r.pe)} trailing earnings${ok(peer.pe) ? `, ${r.pe < peer.pe * 0.97 ? 'below' : r.pe > peer.pe * 1.03 ? 'above' : 'in line with'} the ${pn} median of ${F.x(peer.pe)}` : ''}${ok(r.fpe) && r.fpe > 0 ? `, and at ${F.x(r.fpe)} expected earnings` : ''}.${r.pn ? ` The second figure is the fairer one, because ${r.pn.gain ? 'past profit looks lifted by a one-off gain' : 'profit is expected to fall'}.` : ''}`);
       if (ok(r[k])) bits.push(`It earns ${F.pct(r[k])} on ${kn}${ok(peer[k]) ? `, against ${F.pct(peer[k])} for the ${pn} median` : ''}.`);
       const h0 = h[0]; if (n) bits.push(`${Cap(nw(n))} marquee ${pl(n, 'investor holds', 'investors hold')} it${h0 && ok(h0.pct) && h0.pct >= 0.05 ? `. The largest commitment is ${mgr(h0.name).who}, at ${F.pct(h0.pct)} of the portfolio` : ''}.`);
       if (ok(r.y1)) bits.push(`The price is ${r.y1 >= 0 ? 'up' : 'down'} ${F.pct(Math.abs(r.y1))} over one year.`);
@@ -438,12 +438,15 @@ const RP = (() => {
     }
     function reasons(r) {
       const txt = s => String(s).replace(/superinvestors? tracked on Dataroma/, x => x.startsWith('superinvestors') ? 'marquee investors' : 'marquee investor').replace(/\.$/, '') + '.';
-      const why = (r.whyList || []).map(x => txt(x.txt + ', ' + x.where)); (r.dLifts || []).forEach(l => { const w = l.split(' of ')[0].toLowerCase();
+      const why = (r.whyList || []).filter(x => !(r.pn && (/^P\/E/.test(x.txt) || r.pn.gain && /^(Net margin|ROA|ROE)/.test(x.txt)))).map(x => txt(x.txt + ', ' + x.where)); (r.dLifts || []).forEach(l => { const w = l.split(' of ')[0].toLowerCase();
         const same = { 'return on invested capital': 'ROIC', 'operating margin': 'Op. margin', 'free cash flow margin': 'FCF margin', 'return on equity': 'ROE', 'return on assets': 'ROA', 'net margin': 'Net margin', 'interest cover': 'Interest cover', 'altman z': 'Altman Z', 'piotroski score': 'Piotroski F', 'debt to equity': 'Debt / equity', 'a p/e': 'P/E' }[w];
         if (!same || !why.some(z => z.startsWith(same))) why.push(txt(l)); });
       const cl = String(r.closeTxt || '').match(/^(.*?) \((?:industry )?bar (.*?)\)/), watch = (r.checks || []).map(c => txt(soften(c))).concat((r.dFlags || []).map(txt), (r.dDrags || []).filter(d => !/no clear trend/.test(d)).map(txt));
-      if ((r.missed || []).length) watch.unshift(`Misses ${nw(r.missed.length)} of its ${r.judged} rules: ${r.missed.join('; ')}.`);
+      if ((r.missed || []).length) watch.unshift(`Misses ${nw(r.missed.length)} of its ${r.judged} rules: ${r.missed.join('; ')}.${r.gaps ? ` Also ${r.gaps}.` : ''}`);
+      else if (r.gaps) watch.unshift(`${Cap(r.gaps)}.`);
       else if (cl) watch.push(`Least room to spare: ${cl[1]}, where the rule is ${cl[2]}.`); if ((r.dDrags || []).some(d => /no clear trend/.test(d))) watch.push('The price sits between its averages, with no clear trend.');
+      (r.good || []).forEach(x => why.push(txt(x))); if (r.aheadAt) watch.unshift(`Outlook checked on ${new Date(r.aheadAt + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. ${(r.warn || []).length ? r.warn.map(txt).join(' ') : 'No warning found in forecasts or headlines.'}`);
+      if (r.pn) watch.unshift(txt(r.pn.txt));
       return { why, watch };
     }
     function profile(r) {

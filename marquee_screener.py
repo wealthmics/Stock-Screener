@@ -2654,6 +2654,8 @@ def _clean_number(value):
     return value
 
 
+OUTLOOK = {}                  # 'TICKER|CCY' -> forecast changes and news, see outlook.py
+OUTLOOK_FETCH = True          # False = use the last saved readings and do not ask Yahoo
 DEEP_CARDS = {}               # 'TICKER|CCY' -> compact deep scorecard, for the web page export
 
 def load_deep_scoring():
@@ -2685,9 +2687,13 @@ def _snapshot_momentum(tv):
     stretch = (px / a - 1) * 100
     if px > a * 1.25 or (isinstance(rsi, (int, float)) and rsi > 75 and px > a):
         return {'score': 50, 'text': f'The price is {stretch:.0f}% above its 50 day average: strong, but stretched.'}
-    # same stages as the screener page, so the export never shows two different readings
-    if px > a and a > b * 1.10:
-        return {'score': 70, 'text': 'Above both averages with the 50 day well over the 200 day: an established uptrend.'}
+    # The deep page scores a price above both averages with the 50 day over the 200 day at 70,
+    # or 80 when the crossover is under 90 days old. A snapshot cannot date the crossover, so
+    # every such name gets the lower of the two here. It is never scored as having no trend.
+    if px > a and a > b:
+        how = ('well over the 200 day: an established uptrend.' if a > b * 1.10
+               else 'over the 200 day: an uptrend.')
+        return {'score': 70, 'text': 'Above both averages with the 50 day ' + how}
     if px < a < b:
         return {'score': 20, 'text': 'Below both averages with the 50 day under the 200 day: a downtrend.'}
     return {'score': 45, 'text': 'Between its averages: no clear trend either way.'}
@@ -2800,6 +2806,12 @@ def write_deep_feed(all_rows, screened_symbols, out_dir, publish_dir, stamp):
         stocks[key] = entry
 
     build_deep_cards(stocks, stats)
+    OUTLOOK.clear()
+    try:
+        import outlook
+        OUTLOOK.update(outlook.refresh(stocks, DEEP_CARDS, OUTLOOK_FETCH))
+    except Exception as e:
+        print(f'      [WARN] outlook check skipped ({e}); the page leaves the Outlook column blank')
     feed = {'as_of': stamp['data'], 'marquee_as_of': stamp['marquee'],
             'built': stamp['built'], 'source': 'TradingView screener export',
             'periods': DEEP_FEED_PERIODS, 'count': len(stocks), 'stocks': stocks}
@@ -2922,6 +2934,7 @@ def build_html(a2, out_path, stamp, split=False):
         'fixedBy': fixed_rules(),
         'marketDist': MARKET_DIST,
         'deep': DEEP_CARDS,
+        'outlook': OUTLOOK,
         'ruleSets': SECTOR_RULES,
         'ruleShift': {f'{g}|{k}': v for (g, k), v in RULE_TARGET_SHIFT.items()},
         'notUsedWhy': not_used_why(),
@@ -3262,7 +3275,18 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
     <option value="100">Every rule</option><option value="90">At least 90% of its rules</option><option value="80">At least 80% of its rules</option>
     <option value="75">At least 75% of its rules</option><option value="70">At least 70% of its rules</option><option value="60">At least 60% of its rules</option>
    </select>
-   <label class="tick"><input class="box" type="checkbox" id="best"><span class="t">Best 10 from each market only</span></label>
+   <div class="lab">Valuation limit</div>
+   <select class="search" id="peroom" aria-label="Valuation limit">
+    <option value="-1">No separate limit</option><option value="0">P/E at or below its rule</option><option value="10">P/E up to 10% above its rule</option>
+    <option value="20">P/E up to 20% above its rule</option><option value="30">P/E up to 30% above its rule</option><option value="50">P/E up to 50% above its rule</option>
+   </select>
+   <div class="lab">Lowest MICS score</div>
+   <select class="search" id="score" aria-label="Lowest MICS score">
+    <option value="0">No lowest score</option><option value="55">55 or more</option><option value="60">60 or more</option>
+    <option value="65">65 or more</option><option value="70">70 or more (Buy)</option>
+   </select>
+   <label class="tick"><input class="box" type="checkbox" id="ahead"><span class="t">Leave out names whose profit forecasts were cut 10% or more</span></label>
+   <label class="tick"><input class="box" type="checkbox" id="best"><span class="t">Keep 10 to 15 from each market</span></label>
    <p class="hint" id="best-hint"></p>
    <div class="lab">Strictness</div>
    <div class="slider">
@@ -3385,18 +3409,31 @@ dialog#rd::backdrop{background:rgba(23,43,77,.45)}
 let DATA, F, ROWS, SEC; const IX = {};
 const OTHER = -1;                       // rows whose TradingView sector maps to no GICS sector
 const $ = id => document.getElementById(id);
-const STORE = 'mics-screener-v7';
+const STORE = 'mics-screener-v13';
 // What the page opens with, and what Reset everything goes back to: marquee names in early
 // momentum, every early-stage condition ticked except volume. The quality bars stay at the
-// median. A company may miss some rules but must beat START.share percent of them, and the
-// best START.best from each market are kept. START.tries are used in order until the list
-// has at least START.enough companies. early: 3 is Balanced, 4 is Relaxed. strict: true
-// excludes companies with missing figures.
-const START = { share:75, best:10, enough:16, mq:true, momOn:true, stages:['early'], sigs:['trend','fresh','rsi','accel','room'],
-                lens:'industry', tries:[{early:3,strict:true},{early:3,strict:false},{early:4,strict:true},{early:4,strict:false}] };
-// With Best 10 on, a market that has too few names at the chosen share is filled with the
-// next best, never below this share of rules beaten. Those names are marked in the table.
+// median. A company may miss some rules but must beat START.share percent of them, its P/E may
+// sit at most START.peRoom percent above its rule whatever else it beats, and the best START.best
+// from each market are kept. early: 3 is Balanced, 4 is Relaxed. strict: true excludes
+// companies with missing figures.
+const START = { ahead:true, score:60, share:60, peRoom:20, best:10, mq:true, momOn:true, stages:['early'], sigs:['trend','fresh','rsi','accel','room'],
+                lens:'industry', early:4, strict:true };
+// With Best 10 on, a market that falls short is filled up to 10, tightest names first:
+//   0 inside every limit set on the page       1 P/E up to 10 points further above its rule
+//   2 also a missing figure                    3 P/E up to 30 points further above its rule
+//   4 also one step looser on How early
+// Never below FILL_FLOOR percent of rules beaten. Names brought in this way are marked.
+const PE_STEP = [0,10,10,30,30];
+// With a lowest MICS score set, every name must also meet every ticked early condition and
+// carry no red flag, and the best 10 are the highest scores. If a market is short of 10 it is
+// filled in this order: 1 a score down to SCORE_FLOOR, 2 also one step looser on How early,
+// 3 also a P/E up to 10 points further above its rule. Those names are marked.
+const SCORE_FLOOR = 50;
 const FILL_FLOOR = 60;
+// Each market shows between START.best and BEST_MAX names: up to BEST_MAX that pass on their
+// own, and names are let in on wider limits only to reach START.best.
+const BEST_MAX = 15;
+const bestN = () => S.best+' to '+BEST_MAX;
 
 // How each criterion is shown. 'short' is used in exports, 'name' in the sidebar.
 const CRIT = {
@@ -3419,7 +3456,7 @@ const CRIT = {
 const GROUPS = ['Valuation','Returns','Margins','Balance sheet','Quality scores','Size'];
 
 const S = { sel:new Set(), indOff:new Set(), lens:'both', us:true, non:true, mq:false, mgrs:[], mgrMode:'any', q:'', preset:'tuned', per:true, strict:false,
-            loosen:0, share:100, best:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
+            loosen:0, share:100, peRoom:-1, score:0, ahead:false, best:0, on:{}, val:{}, page:1, perPage:50, sortKey:'mcap', sortDir:-1,
             momOn:false, early:3, stages:new Set(['early']), sigs:new Set(['trend','fresh','rsi','accel','room','vol']) };
 let FUN = null;                         // how many companies were left after each step, for the report
 let cur = [], lastRuleKey = null, IND_LIVE = new Map(), N_EXCL = 0;
@@ -3530,7 +3567,34 @@ const shareOf = r => r._share && r._share.n? 100*r._share.w/r._share.n : 0;
 const missList = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].short+' '+ruleNum(m.v,CRIT[m.key].u)+' (rule '+(m.dir==='min'?'\u2265 ':'\u2264 ')+ruleNum(m.bar,CRIT[m.key].u)+')');
 const missNames = r => ((r._share||{}).miss||[]).map(m=>CRIT[m.key].name.replace(/,.*/,'')).join(', ');
 const shareTxt = () => S.share<100? 'beating at least '+S.share+'% of its rules' : '';
-const bestTxt = () => S.best? 'best '+S.best+' from each market by share of rules beaten' : '';
+// ---- what lies ahead. A one-off gain, or profit that is about to fall, makes the trailing P/E
+// look cheaper than the company is. When the forward P/E is well above it, that one is used.
+const ONE_OFF = 1.3;
+function peNote(r){
+  const pe=r[IX.pe], f=r[IX.fpe]; if(!isNum(pe)||!isNum(f)||pe<=0||f<pe*ONE_OFF) return null;
+  const om=r[IX.om], nm=r[IX.nm], used=ruleSetFor(secOf(r));
+  const gain=used.includes('op_margin_min') && !['Financials','Real Estate'].includes(secOf(r)) && isNum(om)&&isNum(nm)&&nm>om;
+  return {gain, pe:f, txt: gain
+    ? 'Past profit looks lifted by a one-off gain: the net margin of '+nf1.format(nm)+'% is above the operating margin of '+nf1.format(om)+'%. The P/E is '+nf1.format(pe)+'x on past earnings but '+nf1.format(f)+'x on expected earnings'
+    : 'Profit is expected to fall by about '+Math.round(100*(1-pe/f))+'%: the P/E is '+nf1.format(pe)+'x on past earnings but '+nf1.format(f)+'x on expected earnings'};
+}
+const fairPe = (r,v) => { const n=S.peRoom>=0? peNote(r) : null; return n? n.pe : v; };
+const aheadOf = r => (DATA.outlook||{})[(r[IX.sym]||'')+'|'+String(r[IX.ccy]||'').toUpperCase()] || null;
+const warnings = r => { const n=peNote(r), a=aheadOf(r); return (n? [n.txt] : []).concat(a? a.w : []); };
+// how far the P/E sits above its rule, in percent. A loss-making company has no usable P/E.
+const peOver = (v,bar) => !isNum(bar)? 0 : v<=0? Infinity : Math.max(0,100*(v/bar-1));
+const peTxt = () => S.peRoom<0? '' : S.peRoom? 'P/E no more than '+S.peRoom+'% above its rule' : 'P/E at or below its rule';
+const buyTxt = () => S.score? 'MICS score of '+S.score+' or more with no red flag' : '';
+const earlyKeys = () => [...S.sigs].filter(k=>SIG_AVAIL[k]);
+const micsOf = r => { const d=deepCard(r); return d&&isNum(d.s)? d.s : null; };
+const rankScore = (a,b) => (a._tier-b._tier) || (micsOf(b)||0)-(micsOf(a)||0) || rankBest(a,b);
+const fillOn = () => !!S.best && S.share<100;
+let FILLED = {tier:0, n:0};             // how far the limits were widened to reach 10 a market
+const peEff = () => S.peRoom+(S.score? (FILLED.tier>=3? 10 : 0) : PE_STEP[FILLED.tier]);
+const fillTxt = () => !FILLED.tier? '' : FILLED.n+' of them let in to reach '+S.best+' a market, with '
+  + (S.score? ['a score down to '+SCORE_FLOOR, FILLED.tier>=2? 'a looser early stage' : '', FILLED.tier>=3&&S.peRoom>=0? 'a P/E up to '+peEff()+'% above the rule' : '']
+    : [S.peRoom>=0? 'a P/E up to '+peEff()+'% above the rule' : '', S.strict&&FILLED.tier>=2? 'some figures missing' : '', FILLED.tier>=4? 'a looser early stage' : '']).filter(Boolean).join(' or ');
+const bestTxt = () => S.best? 'best '+bestN()+' from each market'+(S.score? ' by MICS score' : ' by share of rules beaten') : '';
 // best first: share of rules beaten, then number of superinvestors, then size
 const rankBest = (a,b) => shareOf(b)-shareOf(a) || (b[IX.inv]||0)-(a[IX.inv]||0) || (b[IX.mcap]||0)-(a[IX.mcap]||0);
 function missingCore(r, keys){
@@ -3873,6 +3937,7 @@ function run(){
   let poolN=0, nUS=0, nNon=0, nMq=0, nExcl=0;
   const out=[];
   IRC={}; IND_LIVE=new Map();
+  const fill=fillOn(), qual=[], scored=[];
   const tuned=S.preset==='tuned', lens=lensOn();
   for(const r of ROWS){
     const g=r[IX.gics], key=(g===null||g===undefined)? OTHER : g;
@@ -3903,17 +3968,19 @@ function run(){
       r._vi=[bi,ti]; r._vs=[bs,ts];
     }
     let ok=true, reported=0, nRules=0, keys, bad=0;
+    let over=0, gaps=0;
     const sh={w:0,n:0,miss:[]}, tick=(f,v,pass,bar)=>{ sh.n++; pass? sh.w++ : sh.miss.push({key:f.key,v,bar,dir:f.dir}); };
     if(lens && ir){
       keys=ir.map(f=>f.key);
       for(const f of ir){
         nRules++;
-        const v=r[IX[f.field]];
-        if(!isNum(v)){ if(strict){ ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
+        let v=r[IX[f.field]]; if(f.key==='pe_max') v=fairPe(r,v);
+        if(!isNum(v)){ if(!f.size) gaps++; if(strict){ if(!(fill||S.score)||f.size) ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
         reported++;
         const okI = !isNum(f.iv) || beats(f,v,f.iv), okS = !isNum(f.sv) || beats(f,v,f.sv);
         const pass = S.lens==='industry'? okI : (okI && okS);
         if(!f.size) tick(f,v,pass,(!okI||!isNum(f.sv))? f.iv : f.sv);
+        if(f.key==='pe_max') over=Math.max(peOver(v,f.iv), S.lens==='both'? peOver(v,f.sv) : 0);
         if(!pass){ if(f.size||S.share>=100) ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     } else {
@@ -3921,32 +3988,57 @@ function run(){
       keys=rules.map(f=>f.key);
       for(const f of rules){
         nRules++;
-        const v=r[IX[f.field]];
-        if(v===null||v===undefined){ if(strict){ ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
+        let v=r[IX[f.field]]; if(f.key==='pe_max') v=fairPe(r,v);
+        if(v===null||v===undefined){ if(f.key!=='mcap_min') gaps++; if(strict){ if(!(fill||S.score)||f.key==='mcap_min') ok=false; fails[f.key]++; bad|=bit(f.key); } continue; }
         reported++;
         const pass=beats(f,v,f.val), size=f.key==='mcap_min';
         if(!size) tick(f,v,pass,f.val);
+        if(f.key==='pe_max') over=peOver(v,f.val);
         if(!pass){ if(size||S.share>=100) ok=false; fails[f.key]++; bad|=bit(f.key); }
       }
     }
     r._share=sh;
     if(ok && S.share<100 && shareOf(r)<shareMin()) ok=false;
+    let tier=0;                          // which widening step this company needs, 0 = none
+    if(S.peRoom>=0 && over>S.peRoom) tier = !fill? 9 : over<=S.peRoom+PE_STEP[1]? 1 : over<=S.peRoom+PE_STEP[3]? 3 : 9;
+    if(strict && gaps && fill) tier=Math.max(tier,2);
+    // with a lowest score set, a missing figure is allowed and noted, and price is the last thing to give
+    if(S.score) tier = S.peRoom<0||over<=S.peRoom? 0 : fill&&over<=S.peRoom+10? 3 : 9;
+    if(tier===9) ok=false;
     if(!(bad&1)){ fu.val++; if(!(bad&2)){ fu.ret++; if(!(bad&4)) fu.bal++; } }
     // the same data-coverage guard the script applies, so counts match the workbook
-    if(ok && !strict && nRules && DATA.minCoverage>0 && reported/nRules<DATA.minCoverage) ok=false;
+    if(ok && (!strict||gaps) && nRules && DATA.minCoverage>0 && reported/nRules<DATA.minCoverage) ok=false;
     // and the core figures have to be there at all
     if(ok && missingCore(r, keys)) ok=false;
     if(!ok) continue;
-    fu.pass=(fu.pass||0)+1;
-    const st=momStage(r); r._stage=st; stageCt[st]=(stageCt[st]||0)+1;
+    if(fill) qual.push(tier); fu.pass=(fu.pass||0)+1;
+    let low='';
+    if(S.score){
+      const d=deepCard(r);
+      if(S.ahead && (aheadOf(r)||{}).cut) continue;
+      if(!d || !isNum(d.s) || (d.x||[]).length || dataChecks(r).length) continue;
+      if(d.s<S.score){ if(!fill || d.s<SCORE_FLOOR) continue; tier=Math.max(tier,1); low='score '+nf0.format(d.s); }
+      scored.push(tier);
+    }
+    let st=momStage(r); if(!tier) stageCt[st]=(stageCt[st]||0)+1;
+    r._why=[over>S.peRoom&&S.peRoom>=0? 'P/E '+Math.round(over)+'% above its rule' : '', strict&&gaps? gaps+' figure'+(gaps===1?'':'s')+' missing' : '', low].filter(Boolean);
+    if(fill && S.momOn && S.stages.has('early') && !S.stages.has(st) && S.early<5){
+      const sg=r._sig, st0=st; S.early++; r._sig=null; st=momStage(r); S.early--; r._sig=sg;
+      if(st==='early'){ tier=S.score? Math.max(tier,2) : 4; r._why.push('early only on the looser setting'); } else st=st0;
+    }
+    r._stage=st; r._tier=tier;
     if(S.momOn && !S.stages.has(st)) continue;
     out.push(r);
   }
-  fu.early=out.length;
+  FILLED={tier:0,n:0}; fu.early=out.length; fu.score=scored.length;
   if(S.best){
-    out.sort(rankBest);
-    const us=out.filter(r=>r[IX.ctry]==='United States').slice(0,S.best), non=out.filter(r=>r[IX.ctry]!=='United States').slice(0,S.best);
-    const keep=new Set(us.concat(non)); out.splice(0,out.length,...out.filter(r=>keep.has(r)));
+    const order=S.score? rankScore : (a,b)=>(a._tier-b._tier)||rankBest(a,b), home=r=>r[IX.ctry]==='United States';
+    const top=a=>{ a.sort(order); return a.slice(0, Math.max(S.best, Math.min(BEST_MAX, a.filter(r=>!r._tier).length))); };
+    const pick=top(out.filter(home)).concat(top(out.filter(r=>!home(r))));
+    for(const r of pick) if(r._tier){ FILLED.n++; FILLED.tier=Math.max(FILLED.tier,r._tier); }
+    // the report's step counts use the limits that were really needed
+    if(fill){ fu.score=scored.filter(t=>t<=FILLED.tier).length; fu.pass=qual.filter(t=>t<=FILLED.tier).length; fu.early=out.filter(r=>r._tier<=FILLED.tier).length; }
+    out.splice(0,out.length,...pick.sort(rankBest));
   }
   cur=out; N_EXCL=nExcl; FUN=Object.assign(fu,{pool:poolN, pass:fu.pass||0});
   $('c-us').textContent=nf0.format(nUS); $('c-non').textContent=nf0.format(nNon); $('c-mq').textContent=nf0.format(nMq);
@@ -3972,11 +4064,14 @@ function summary(){
   else if(isMulti()) bits.push('one rule set applied to every ticked sector');
   else bits.push(ruleSector()+' rules');
   if(S.share<100) bits.push(shareTxt());
+  if(S.peRoom>=0) bits.push(peTxt());
+  if(S.score) bits.push(buyTxt());
   if(S.best) bits.push(bestTxt());
   if(S.loosen) bits.push((S.loosen>0? 'loosened by ' : 'tightened by ')+Math.abs(S.loosen)+' percentile points');
   if(S.momOn) bits.push('momentum: '+([...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', ')||'none')+(S.stages.has('early')? ' ('+EL().name.toLowerCase()+')' : ''));
   const off=DATA.filters.filter(f=>!S.on[f.key]).length;
-  const line=bits.join(', ')+'.'+(S.strict? ' Companies missing any screened figure are excluded.' : '');
+  const ft=fillTxt();
+  const line=bits.join(', ')+'.'+(S.strict&&!S.score? ' Companies missing any screened figure are excluded'+(FILLED.tier>=2? ', except those let in below.' : '.') : '')+(ft? ' '+ft+'.' : '');
   $('rule-line').textContent=line;
   $('sv-mkt').textContent=(S.us&&S.non? 'US and outside' : S.us? 'US only' : S.non? 'Outside US only' : 'None')+(S.mgrs.length? ', '+S.mgrs.length+' investor'+(S.mgrs.length===1?'':'s') : S.mq?', held':'');
   $('sv-rules').textContent=(S.preset==='tuned'?'Tuned':'Same for all')+(S.loosen? (S.loosen>0?', looser ':', stricter ')+Math.abs(S.loosen)+' pts' : '');
@@ -3988,10 +4083,11 @@ function summary(){
   const note = S.preset==='tuned'? ' (banks, property and utilities start higher)' : '';
   $('s-sub').textContent = (S.loosen===0? 'A company must beat the typical company of '+grp+' on '+howMany
                                         : 'A company must beat '+beat+'% of '+grp+' on '+howMany)+note;
-  $('share').value=String(S.share); $('best').checked=!!S.best;
-  const fill=S.share<100? cur.filter(r=>shareOf(r)<S.share).length : 0;
-  $('best-hint').textContent = (S.best? 'Ranked by share of rules beaten.'
-    + (S.share>FILL_FLOOR&&S.share<100? ' A market with too few names at '+S.share+'% is filled with the next best, down to '+FILL_FLOOR+'%. '+(fill? nf0.format(fill)+' such '+(fill===1?'name is':'names are')+' marked with * in the table.' : 'None needed today.') : '') : '');
+  $('share').value=String(S.share); $('peroom').value=String(S.peRoom); $('best').checked=!!S.best; $('score').value=String(S.score); $('ahead').checked=S.ahead;
+  const low=S.share<100? cur.filter(r=>shareOf(r)<S.share||r._tier||r._why.length).length : 0;
+  $('best-hint').textContent = S.score? 'Ranked by MICS score. Every name beats at least '+shareMin()+'% of its rules'+(S.momOn&&S.stages.has('early')? ' and meets all '+earlyKeys().length+' ticked early conditions' : '')+(S.peRoom>=0? ', inside the valuation limit' : '')+'. '
+    +(fillOn()? 'A market short of '+S.best+' is filled with the closest names. ' : '')+(low? nf0.format(low)+' marked with * in the table; hover over the rules score to see why.' : '') : !S.best? '' : 'Ranked by share of rules beaten.'
+    + (fillOn()? ' A market with too few names is filled up to '+S.best+' with the closest ones: at least '+FILL_FLOOR+'% of rules beaten, then a slightly higher P/E, then a missing figure. '+(low? nf0.format(low)+' marked with * in the table; hover over the score to see why.' : 'None needed today.') : '');
   $('preset-hint').textContent = S.preset==='tuned'
     ? 'Each sector gets its own bars: the median company of that sector, on only the measures that fit its business. P/E is compared with the sector\'s quality peers. Financials, Real Estate and Utilities use fewer rules, so each of their bars sits higher (70th, 55th, 55th percentile) to keep passing about as hard as elsewhere. Recomputed on every run.'
     : 'One set of bars for every sector: the median company of the whole market. The like-for-like view, so banks, property and utilities rarely pass.';
@@ -4006,8 +4102,12 @@ function summary(){
 const COLS = [
   {k:'co',   h:'Company', cls:'co', sort:r=>(r[IX.name]||'').toLowerCase()},
   {k:'share', h:'Rules beaten', sort:r=>r._share&&r._share.n? shareOf(r) : null, fmt:r=>{ const x=r._share; if(!x||!x.n) return '<span class="na">-</span>';
-    const low=S.share<100 && shareOf(r)<S.share;
-    return '<span class="peer" title="'+esc(x.miss.length? 'Missed: '+missList(r).join('; ') : 'Beat every rule')+'"><span class="'+(x.w===x.n?'ok':'')+'">'+x.w+'/'+x.n+'</span>'+(low?' *':'')+'</span>'; }},
+    const low=S.share<100 && (shareOf(r)<S.share || r._tier || (S.score && r._why.length));
+    return '<span class="peer" title="'+esc((x.miss.length? 'Missed: '+missList(r).join('; ') : 'Beat every rule')+(r._tier? '. Let in to reach '+S.best+' a market: '+r._why.join(', ') : S.score&&r._why.length? '. Note: '+r._why.join(', ') : ''))+'"><span class="'+(x.w===x.n?'ok':'')+'">'+x.w+'/'+x.n+'</span>'+(low?' *':'')+'</span>'; }},
+  {k:'mics', h:'MICS score', sort:r=>micsOf(r), fmt:r=>{ const v=micsOf(r); return v===null? '<span class="na">-</span>' : '<b>'+nf0.format(v)+'</b>'; }},
+  {k:'ahead', h:'Outlook', cls:'l', sort:r=>-warnings(r).length, fmt:r=>{ const w=warnings(r), a=aheadOf(r), g=a? a.g : [];
+    const t=w.concat(g).join('. ')||(a? 'Forecasts and headlines checked, no warning found' : '');
+    return '<span title="'+esc(t)+'">'+(w.length? '<b>'+w.length+' warning'+(w.length===1?'':'s')+'</b>' : a? (g.length? 'Checked, improving' : 'Checked, no warning') : '-')+'</span>'; }},
   {k:'inv',  h:'Superinvestors holding', cls:'l', sort:r=>r[IX.mq]? (r[IX.inv]||0) : null, fmt:holderCell},
   {k:'gics', h:'Sector', cls:'l', sort:r=>SEC[r[IX.gics]]||'zz', fmt:r=>esc(SEC[r[IX.gics]]||'Unclassified')},
   {k:'indn', h:'Industry', cls:'l', sort:r=>indName(r).toLowerCase()||'zz', fmt:r=>esc(indName(r)||'-')},
@@ -4157,7 +4257,9 @@ function selectionLabel(){
 // the same-for-all set).
 function passReasons(r){
   const o=passReasonsAll(r), x=r._share;
+  const let_=r._tier&&S.best? '; let in to reach '+S.best+' a market: '+r._why.join(', ') : S.score&&(r._why||[]).length? '; note: '+r._why.join(', ') : '';
   if(x && x.miss.length) o.passed='Beat '+x.w+' of '+x.n+' rules, missed '+missNames(r);
+  o.passed+=let_;
   return o;
 }
 function passReasonsAll(r){
@@ -4252,7 +4354,9 @@ function exportData(){
     : [{sector: isMulti()? 'Every ticked sector' : ruleSector(), rules: asRules(rulesFor(null))}];
   const strictTxt = (S.loosen? (S.loosen>0? ', loosened by ' : ', tightened by ')+Math.abs(S.loosen)+' percentile points' : '')
     + (S.share<100? '; a company must beat at least '+S.share+'% of its rules, not all of them' : '')
-    + (S.best? '; '+bestTxt()+(S.share>FILL_FLOOR&&S.share<100? ', filled down to '+FILL_FLOOR+'% where a market has too few' : '') : '')
+    + (S.peRoom>=0? '; '+peTxt() : '')
+    + (S.best? '; '+bestTxt()+(S.share>FILL_FLOOR&&S.share<100? ', filled down to '+FILL_FLOOR+'% where a market has too few' : '')+(FILLED.tier? '; '+fillTxt() : '') : '')
+    + (S.score? '; '+buyTxt() : '')
     + (S.momOn? '; momentum stage: '+([...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', ')||'none')+(S.stages.has('early')? ' ('+EL().name.toLowerCase()+')' : '') : '');
   const rows=cur.map(r=>({
     sym:r[IX.sym], name:r[IX.name], sector:SEC[r[IX.gics]]||'Unclassified',
@@ -4265,7 +4369,7 @@ function exportData(){
     ...(()=>{ const pr=passReasons(r), dc=deepCard(r);
       const join=a=>(a||[]).map(x=>String(x).replace(/\.$/,'')).join('; ');
       const sh=r._share||{w:0,n:0,miss:[]};
-      return { beat:sh.w, judged:sh.n, missed:missList(r), passed:pr.passed, why:pr.why, close:pr.close,
+      return { warn:(aheadOf(r)||{w:[]}).w, good:(aheadOf(r)||{g:[]}).g, aheadAt:(aheadOf(r)||{}).at||'', pn:peNote(r), beat:sh.w, judged:sh.n, missed:missList(r), gaps:(r._tier&&S.best)||S.score? r._why.filter(w=>/missing/.test(w)).join('') : '', passed:pr.passed, why:pr.why, close:pr.close,
         dScore:dc? dc.s : null, dOp:dc? dc.o : 'Not scored', dQ:dc? dc.q : null, dF:dc? dc.f : null,
         dV:dc? dc.v : null, dM:dc? dc.m : null, dG:dc? dc.g : null, dCov:dc? dc.c : null,
         dLifts:dc? (dc.l||[]) : [], dDrags:dc? (dc.d||[]) : [], dFlags:dc? (dc.x||[]) : [],
@@ -4290,7 +4394,7 @@ function exportData(){
     ruleBasis: perOn()? 'Each company judged on its own sector\'s rules'+strictTxt
              : isMulti()? 'One rule set, as set on screen, applied to every ticked sector'+strictTxt
              : 'The '+ruleSector()+' rules, as set on screen'+strictTxt,
-    blankPolicy: S.strict? 'A company missing any screened figure is excluded'
+    blankPolicy: S.strict&&!S.score? 'A company missing any screened figure is excluded'+(FILLED.tier>=2? ', except those let in to reach '+S.best+' a market' : '')
       : 'Blanks ignored, but at least '+Math.round(DATA.minCoverage*100)+'% of the screened figures must be reported',
     search:S.q.trim(), rules, ruleLabels: DATA.filters.map(f=>CRIT[f.key].short)}};
 }
@@ -4422,25 +4526,28 @@ function reportContext(nClosing){
   put(f.scope, 'Chosen sectors and markets', selectionLabel()+', '+mk+(S.q.trim()? ', matching "'+S.q.trim()+'"' : ''));
   put(f.held, 'Marquee ownership', S.mgrs.length? 'Held by '+(S.mgrs.length===1? S.mgrs[0] : (S.mgrMode==='all'? 'all ' : 'at least one ')+'of the '+S.mgrs.length+' chosen investors') : 'Held by at least one marquee investor');
   put(f.pool, 'Operating companies only', 'Investment funds taken out');
-  if(S.share<100) put(f.pass, 'Quality rules', 'Beats at least '+shareMin()+'% of the rules set for its peers, with the core figures reported');
+  if(S.share<100) put(f.pass, 'Quality rules', 'Beats at least '+shareMin()+'% of the rules set for its peers'+(S.peRoom>=0? ', with a P/E no more than '+peEff()+'% above its rule' : '')+', and reports the core figures');
   else {
     put(f.val, 'Valuation', 'A price to earnings ratio at or below the level set for its peers');
     put(f.ret, 'Profitability', 'Returns on capital and margins, including free cash flow');
     put(f.bal, 'Balance sheet and quality', 'Debt, liquidity, interest cover, quality scores and size');
     put(f.pass, 'Complete figures', 'Enough of the figures reported, including the core ones');
   }
+  if(S.score) put(f.score, 'MICS score', 'Scores '+(FILLED.tier? SCORE_FLOOR : S.score)+' or more out of 100, with no red flag');
   if(S.momOn) put(f.early, 'Price trend', 'Stage: '+[...S.stages].map(k=>MOM_LABEL[k].toLowerCase()).join(', '));
-  if(S.best) put(cur.length, 'Best '+S.best+' from each market', 'Ranked by the share of rules beaten');
+  if(S.best) put(cur.length, 'Best '+bestN()+' from each market', S.score? 'The highest MICS scores' : 'Ranked by the share of rules beaten');
   const beat=50-S.loosen, same=S.preset!=='tuned';
   const ruleNote=(same? 'The same rules apply to every sector.' : S.lens==='both'&&lensOn()? 'Sector levels are shown. A company also had to clear the same rule set at the level of its own industry.'
       : lensOn()? 'Each company was judged on its own industry. The sector levels are shown as a guide.' : 'Each company was judged on the rules of its own sector.')
     + (S.loosen? ' Most levels sit where a company beats '+beat+'% of its peers.' : ' Most levels are the median of the peer group.')
-    + (S.share<100? ' A company did not have to beat every rule: it needed at least '+shareMin()+'% of them.' : '');
+    + (S.share<100? ' A company did not have to beat every rule: it needed at least '+shareMin()+'% of them.' : '')
+    + (S.peRoom>=0? ' Its P/E could be '+(peEff()? 'at most '+peEff()+'% above the level set.' : 'no higher than the level set.') : '');
   return { rows, meta:D.meta, universe:{n:ROWS.length, med:worldMedians()}, nManagers:DATA.managers.length, nClosing:nClosing||13, live:rows.some(r=>r.deep)? {when:when(LIVE_RUN)} : null,
-    funnel:{steps, mostly:S.share<100, best:S.best, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
+    funnel:{steps, mostly:S.share<100, best:S.best? bestN() : 0, passed:cur.length, investors:[...S.mgrs], anyOf:S.mgrMode==='any'},
     monthYear:new Date(DATA.stamp.iso+'T12:00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'}),
     opt:{ title:$('rd-title').value.trim()||'Global Equity Research', client:$('rd-client').value.trim(), profiles:$('rd-prof').checked, firm:$('rd-firm').checked, opinion:$('rd-op').checked,
-      ruleNote, blankNote:S.strict? 'A company with any of these figures missing was left out.' : 'A company could miss some figures, as long as at least '+Math.round(DATA.minCoverage*100)+'% of them were reported.' } };
+      aheadNote:(k=>k? 'Analyst forecasts and headlines were checked by software for '+k+' of the '+rows.length+' companies, as marked on their pages. It can miss news.' : '')(rows.filter(r=>r.aheadAt).length),
+      ruleNote, blankNote:S.score? 'A company could miss some figures, as long as at least '+Math.round(DATA.minCoverage*100)+'% of them were reported.' : S.strict&&FILLED.tier>=2? 'Companies with any of these figures missing were left out, except a few needed to reach '+S.best+' names in a market.' : S.strict? 'A company with any of these figures missing was left out.' : 'A company could miss some figures, as long as at least '+Math.round(DATA.minCoverage*100)+'% of them were reported.' } };
 }
 async function makeReport(btn,kind){
   const st=$('rd-stat'), label=btn.textContent; st.className='xstat'; st.textContent='Writing the report...'; $('rd-pdf').disabled=$('rd-ppt').disabled=true; btn.textContent='Preparing...';
@@ -4460,7 +4567,7 @@ function downloadCsv(){
   const head=['Ticker','Company','Sector','Country','Market cap (USD)','P/E','Fwd P/E','ROE %','ROA %','ROIC %',
     'Op margin %','Net margin %','FCF margin %','Debt/equity','Interest cover','Current ratio','Altman Z','Piotroski',
     '1 month %','3 months %','6 months %','YTD %','1 year %','5 year a year %','Momentum','Momentum score','Price','Currency','Superinvestor held','Superinvestors holding','Held by (% of their portfolio)','ISIN',
-    'Industry','Rules beaten vs industry','Rules beaten vs GICS sector','Beats both','Rules result','Rules missed','Why it passed','Closest call','Deep score','Deep opinion','Deep quality','Deep financial strength','Deep valuation','Deep momentum','Lifting the score','Holding it back'];
+    'Industry','Rules beaten vs industry','Rules beaten vs GICS sector','Beats both','Rules result','Rules missed','Outlook warnings','Why it passed','Closest call','Deep score','Deep opinion','Deep quality','Deep financial strength','Deep valuation','Deep momentum','Lifting the score','Holding it back'];
   const q=v=>{ if(v===null||v===undefined||Number.isNaN(v)) return ''; const s=String(v);
     return /[",\n]/.test(s)? '"'+s.replace(/"/g,'""')+'"' : s; };
   const body=cur.map(r=>[r[IX.sym],r[IX.name],SEC[r[IX.gics]]||'Unclassified',r[IX.ctry],r[IX.mcap],r[IX.pe],r[IX.fpe],
@@ -4468,7 +4575,7 @@ function downloadCsv(){
     r[IX.m1],r[IX.m3],r[IX.m6],r[IX.ytd],r[IX.y1],cagr(r[IX.y5]),MOM_LABEL[r._stage||momStage(r)],momScore(r),r[IX.px],r[IX.ccy],r[IX.mq]?'Yes':'',r[IX.mq]?r[IX.inv]:'',holderTxt(r),r[IX.isin]]
     .concat((()=>{ const pr=passReasons(r), dc=deepCard(r), j=a=>(a||[]).join('; ');
       return [indName(r), r._vi? r._vi[0]+'/'+r._vi[1] : '', r._vs? r._vs[0]+'/'+r._vs[1] : '',
-              (r._vi&&r._vs)? ((r._vi[0]===r._vi[1]&&r._vs[0]===r._vs[1])? 'Yes' : 'No') : '', pr.passed, missList(r).join('; '), pr.why, pr.close, dc&&dc.s, dc? dc.o : 'Not scored', dc&&dc.q, dc&&dc.f, dc&&dc.v, dc&&dc.m,
+              (r._vi&&r._vs)? ((r._vi[0]===r._vi[1]&&r._vs[0]===r._vs[1])? 'Yes' : 'No') : '', pr.passed, missList(r).join('; '), warnings(r).join('. '), pr.why, pr.close, dc&&dc.s, dc? dc.o : 'Not scored', dc&&dc.q, dc&&dc.f, dc&&dc.v, dc&&dc.m,
               dc? j(dc.l) : '', dc? j((dc.x||[]).map(x=>'Red flag: '+x).concat(dc.d||[])) : '']; })()).map(q).join(','));
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob(['\ufeff'+head.join(',')+'\n'+body.join('\n')],{type:'text/csv'}));
@@ -4499,7 +4606,7 @@ function rulesSig(){
 }
 function save(){
   try{ sessionStorage.setItem(STORE, JSON.stringify({sel:[...S.sel], us:S.us, non:S.non, mq:S.mq, mgrs:S.mgrs, mgrMode:S.mgrMode, preset:S.preset,
-    per:S.per, strict:S.strict, share:S.share, best:S.best, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
+    per:S.per, strict:S.strict, share:S.share, peRoom:S.peRoom, score:S.score, ahead:S.ahead, best:S.best, loosen:S.loosen, on:S.on, val:S.val, perPage:S.perPage, sortKey:S.sortKey,
     sortDir:S.sortDir, momOn:S.momOn, early:S.early, sig:rulesSig(), lens:S.lens, indOff:[...S.indOff], stages:[...S.stages], sigs:[...S.sigs], nsec:SEC.length})); }catch(e){}
 }
 function restore(){
@@ -4509,24 +4616,17 @@ function restore(){
     if(!o || o.nsec!==SEC.length) return false;
     if(o.sig!==rulesSig()) return false;   // the rules were rebuilt since this was saved
     Object.assign(S,{sel:new Set(o.sel), us:o.us, non:o.non, mq:o.mq, mgrs:(o.mgrs||(o.mgr?[o.mgr]:[])).filter(n=>DATA.managers.includes(n)), mgrMode:o.mgrMode==='all'?'all':'any', preset:o.preset, per:o.per, strict:o.strict,
-      share:o.share||100, best:o.best||0, loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
+      share:o.share||100, peRoom:isNum(o.peRoom)? o.peRoom : -1, score:o.score||0, ahead:!!o.ahead, best:o.best||0, loosen:Math.max(-25,Math.min(25,o.loosen||0)), on:o.on||{}, val:o.val||{}, perPage:o.perPage||50, sortKey:o.sortKey||'mcap', sortDir:o.sortDir||-1,
       lens:o.lens||'both', indOff:new Set(o.indOff||[]), momOn:!!o.momOn, early:o.early||3, stages:new Set(o.stages||['early']), sigs:new Set(o.sigs||SIGS.map(s=>s.k))});
     return true;
   }catch(e){ return false; }
 }
 function defaults(){
   Object.assign(S,{sel:new Set(SEC.map((_,i)=>i).concat([OTHER])), us:true, non:true, mq:START.mq, mgrs:[], mgrMode:'any', q:'',
-    preset:DATA.mode, per:DATA.perSector, strict:START.tries[0].strict, share:START.share, best:START.best, loosen:0, page:1, perPage:50, sortKey:'share', sortDir:-1,
-    lens:START.lens, indOff:new Set(), momOn:START.momOn, early:START.tries[0].early, stages:new Set(START.stages), sigs:new Set(START.sigs)});
+    preset:DATA.mode, per:DATA.perSector, strict:START.strict, share:START.share, peRoom:START.peRoom, score:START.score, ahead:START.ahead, best:START.best, loosen:0, page:1, perPage:50, sortKey:'mics', sortDir:-1,
+    lens:START.lens, indOff:new Set(), momOn:START.momOn, early:START.early, stages:new Set(START.stages), sigs:new Set(START.sigs)});
   resetRules();
-  startSetup();
-}
-function startSetup(){
-  // the first setup that gives enough companies, or the one that gives the most
-  let best=START.tries[0], most=-1;
-  const use=t=>{ S.early=t.early; S.strict=t.strict; ROWS.forEach(r=>{ delete r._sig; }); };
-  for(const t of START.tries){ use(t); run(); if(cur.length>most){ most=cur.length; best=t; } if(most>=START.enough) break; }
-  use(best);
+  ROWS.forEach(r=>{ delete r._sig; });
 }
 function syncControls(){
   $('m-us').checked=S.us; $('m-non').checked=S.non; $('m-mq').checked=S.mq; $('q').value=S.q;
@@ -4565,6 +4665,9 @@ function init(){
   $('per').onchange=e=>{ S.per=e.target.checked; changed(true); };
   $('strict').onchange=e=>{ S.strict=e.target.checked; changed(); };
   $('share').onchange=e=>{ S.share=+e.target.value; changed(); };
+  $('peroom').onchange=e=>{ S.peRoom=+e.target.value; changed(); };
+  $('ahead').onchange=e=>{ S.ahead=e.target.checked; changed(); };
+  $('score').onchange=e=>{ S.score=+e.target.value; changed(); };
   $('best').onchange=e=>{ S.best=e.target.checked? START.best : 0; changed(); };
   $('s-rng').oninput=e=>{ S.loosen=parseInt(e.target.value,10); clearTimeout(inputTimer); inputTimer=setTimeout(()=>changed(),60); };
   $('e-rng').oninput=e=>{ S.early=parseInt(e.target.value,10); ROWS.forEach(r=>{ delete r._sig; });

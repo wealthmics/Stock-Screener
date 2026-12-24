@@ -502,11 +502,17 @@ The All Sectors sheet of the workbook is the union of the 11 sector screens, plu
 
 With Exclude companies with missing figures unticked, a blank figure is ignored, so a company is judged on what it reports. To stop a company passing on almost no data, it must report at least 60% of the rules applied to it (`MIN_DATA_COVERAGE = 0.6`). Tick Exclude companies with missing figures to reject any company with a blank in any applied rule.
 
-### 4.7 Rules a company must beat, and the best 10
+### 4.7 Rules a company must beat, and the best 10 to 15
 
 Every rule is the strict test: one miss and the company is out. The other choices let a company miss some rules, as long as it beats the chosen share of the rules it reports. The market cap minimum always applies. The Rules beaten column shows the result, such as 11/13, and hovering over it lists the rules missed.
 
-Best 10 from each market only keeps 10 US and 10 non-US companies, ranked by share of rules beaten, then by number of superinvestors, then by market cap. If a market has fewer than 10 at the chosen share, the next best fill the gap, down to 60%. Those names carry a * in the table. The investor report and the exports name the rules each company missed.
+Valuation limit stops an expensive company from getting in on its other scores. With P/E up to 20% above its rule, a company whose P/E rule is 20x is out above 24x, however many other rules it beats.
+
+Lowest MICS score keeps companies at or above the chosen score with no red flag, and ranks each market by score. 70 or more is a Buy, 45 to 69 a Hold. The score is the screener's snapshot score, so the live deep analysis can differ. For momentum, a price above both averages with the 50 day over the 200 day scores 70 here. The live analysis gives 80 when that crossover is under 90 days old, which a snapshot cannot date. Every name must still meet every ticked early condition. A missing figure is allowed and marked. If a market is short of 10, it is filled with a score down to 50, then one step looser on How early, then a P/E up to 10 points further above its rule. The filling steps described below apply when no lowest score is set.
+
+The Outlook column looks ahead. If the forward P/E is 30% or more above the trailing one, past profit was lifted by a one-off gain or profit is expected to fall, and the forward P/E is used for the P/E rule and the valuation limit. For marquee names scoring 55 or more, the nightly build also reads analyst forecast changes and headlines from Yahoo (outlook.py). Names whose forecast for next year was cut 10% or more in 90 days are left out while that box is ticked. Everything else is a warning, printed under What to watch in the investor report. Headlines are matched by keyword, so some news is missed. A company that was checked says so in the column and on its report page, with the date. A dash means there was no reading.
+
+Keep 10 to 15 from each market shows up to 15 US and 15 non-US companies that pass on their own, ranked by share of rules beaten, then by number of superinvestors, then by market cap. If a market has fewer than 10, it is filled with the closest names, in this order: at least 60% of rules beaten; P/E up to 10 points further above its rule (30% when the limit is 20%); a missing figure; P/E up to 30 points further; one step looser on How early. A market that already has 10 is not widened. These names carry a * in the table, and hovering over the score says why. On a very weak day a market can still end below 10. The investor report and the exports name the rules each company missed.
 
 ## 5. Screener: criteria reference
 
@@ -741,9 +747,9 @@ The Excel and PowerPoint exports are built in the browser with ExcelJS and PptxG
 
 ### 8.7 Saved settings and the script
 
-- The page opens on the marquee early momentum list: only companies superinvestors hold, compared with their industry, Strictness at Median, at least 75% of rules beaten, the best 10 from each market, and every early-stage condition ticked except Volume confirms. How early starts at Balanced with missing figures excluded. If fewer than 16 companies are found, missing figures are allowed first, then Relaxed is used.
+- The page opens on the marquee early momentum list: only companies superinvestors hold, a MICS score of 60 or more, compared with their industry, Strictness at Median, at least 60% of rules beaten, P/E no more than 20% above its rule, the best 10 to 15 from each market, and every early-stage condition ticked except Volume confirms. How early is Relaxed. A market with fewer than 10 names is filled as section 4.7 describes.
 - A refresh keeps your ticks, values, slider, momentum choices, sort and rows per page in that tab. A new tab or a new visit starts from the opening list, and so does Reset everything.
-- To change the opening list, edit `START` in marquee_screener.py. `share` is the percentage of rules to beat, `best` the number kept from each market, `sigs` the ticked conditions, and `tries` the setups in the order they are tried.
+- To change the opening list, edit `START` in marquee_screener.py. `share` is the percentage of rules to beat, `peRoom` how far P/E may sit above its rule, `best` the number kept from each market, and `sigs` the ticked conditions.
 - Copy rules for the script copies the current bars, after strictness, as a ready block: paste it into `TUNED_OVERRIDES` (sector-tuned) or `SECTOR_OVERRIDES` (same for all) in marquee_screener.py to make them permanent.
 - Index analysis in the header opens the index page of the deep analysis app. Guide opens this guide.
 
